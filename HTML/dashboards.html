@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - MindX Feedback</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../CSS/style.css">
+    <link rel="stylesheet" href="../CSS/dashboard.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon-sm">🎓</div>
+                <div class="logo-text">
+                    MindX <br><span>Mentor Feedback</span>
+                </div>
+            </div>
+
+            <nav>
+                <nav>
+                    <a href="dashboards.html" class="nav-item">Dashboard</a>
+                    <a href="classes.html" class="nav-item">Classes</a>
+                    <a href="create-feedback.html" class="nav-item">Create Feedback</a>
+                    <a href="history.html" class="nav-item active">History</a>
+                </nav>
+            </nav>
+
+            <div class="user-profile">
+                <div class="user-info">
+                    <div class="avatar">JM</div>
+                    <div class="details">
+                        <strong id="userDisplayName">Loading...</strong>
+                        <span id="userEmail">...</span>
+                    </div>
+                </div>
+                <button id="btnLogout" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div>
+                    <h1 id="welcomeMsg">Welcome back! 👋</h1>
+                    <p class="date-text" id="currentDate">Monday, January 12, 2026</p>
+                </div>
+            </header>
+
+            <section class="banner-quote">
+                <p class="quote-content">"The beautiful thing about learning is that no one can take it away from you."
+                </p>
+                <p class="quote-author">— B.B. King</p>
+            </section>
+
+            <section class="stats-grid">
+                <div class="card stat-card">
+                    <div class="icon-box blue">📖</div>
+                    <p>Total Classes</p>
+                    <h3 id="statClasses">0</h3>
+                </div>
+
+                <div class="card stat-card">
+                    <div class="icon-box purple">👥</div>
+                    <p>Total Students</p>
+                    <h3 id="statStudents">0</h3>
+                </div>
+
+                <div class="card stat-card">
+                    <div class="icon-box green">💬</div>
+                    <p>Feedbacks</p>
+                    <h3 id="statFeedbacks">0</h3>
+                </div>
+
+                <div class="card stat-card">
+                    <div class="icon-box orange">📈</div>
+                    <p>This Week</p>
+                    <h3 id="statWeek">0</h3>
+                </div>
+            </section>
+
+            <section class="quick-actions">
+                <h2>Quick Actions</h2>
+                <div class="actions-grid">
+                    <a href="create-feedback.html" class="card action-card">
+                        <div class="icon-outline blue">💬</div>
+                        <h4>Create Feedback</h4>
+                        <p>Write new student feedback</p>
+                    </a>
+                    <a href="classes.html" class="card action-card">
+                        <div class="icon-outline purple">📖</div>
+                        <h4>Manage Classes</h4>
+                        <p>View and edit your classes</p>
+                    </a>
+                    <div class="card action-card">
+                        <div class="icon-outline green">Vk</div>
+                        <h4>Manage Templates</h4>
+                        <p>Create and organize templates</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="../JS/dashboard.js"></script>
+</body>
+
+</html>

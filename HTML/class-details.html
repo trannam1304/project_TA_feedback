@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Class Details - MindX Feedback</title>
+    <link rel="stylesheet" href="../CSS/style.css">
+    <link rel="stylesheet" href="../CSS/dashboard.css">
+    <link rel="stylesheet" href="../CSS/class-details.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo">MindX <br><span>Mentor Feedback</span></div>
+            <nav>
+                <a href="dashboards.html" class="nav-item">Dashboard</a>
+                <a href="classes.html" class="nav-item">Classes</a>
+                <a href="create-feedback.html" class="nav-item">Create Feedback</a>
+                <a href="history.html" class="nav-item active">History</a>
+            </nav>
+            <div class="user-profile">
+                <button id="btnLogout" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <a href="classes.html" class="back-link">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+                Back to Classes
+            </a>
+
+            <div class="class-header-card">
+                <div class="class-info">
+                    <div class="class-title">
+                        <h1 id="classNameHeader">Loading Class...</h1>
+                    </div>
+                    <div class="class-meta">
+                        <span id="classLevelBadge" class="badge">Loading...</span>
+                        <span id="classScheduleText" class="schedule-text">...</span>
+                    </div>
+                </div>
+                <button id="btnAddStudent" class="btn-primary">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    Add Student
+                </button>
+            </div>
+
+            <div class="student-list-container">
+                <div class="list-header">
+                    <span>Student Name</span>
+                    <span>Note</span>
+                    <span style="text-align: right;">Actions</span>
+                </div>
+
+                <div id="studentList" class="list-body">
+                    <p style="padding: 20px; color: #6B7280;">Loading students...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="studentModal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <h2>Add New Student</h2>
+            <form id="studentForm">
+                <div class="form-group">
+                    <label>Student Name</label>
+                    <input type="text" id="studentName" placeholder="e.g. John Doe" required autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label>Note (Optional)</label>
+                    <textarea id="studentNote" placeholder="Add a note about this student"></textarea>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" id="closeModalBtn" class="btn-cancel">Cancel</button>
+                    <button type="submit" class="btn-submit">Add</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="../JS/class-details.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,115 @@
+ /* Import font chung nếu cần */
+ body {
+     margin: 0;
+     padding: 0;
+     font-family: 'Inter', sans-serif;
+     background-color: #F9FAFB;
+     /* Màu nền xám rất nhạt */
+     height: 100vh;
+     display: flex;
+     justify-content: center;
+     align-items: center;
+ }
+
+ .login-card {
+     background: white;
+     width: 100%;
+     max-width: 400px;
+     /* Độ rộng tối đa của thẻ */
+     padding: 40px;
+     border-radius: 12px;
+     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+     /* Hiệu ứng đổ bóng mờ */
+     text-align: center;
+ }
+
+ .logo-icon {
+     display: flex;
+     justify-content: center;
+     margin-bottom: 20px;
+ }
+
+ h2 {
+     margin: 0 0 8px 0;
+     color: #111827;
+     font-size: 24px;
+     font-weight: 700;
+ }
+
+ .subtitle {
+     margin: 0 0 32px 0;
+     color: #6B7280;
+     font-size: 14px;
+ }
+
+ .input-group {
+     margin-bottom: 20px;
+     text-align: left;
+ }
+
+ .input-group label {
+     display: block;
+     margin-bottom: 6px;
+     font-size: 13px;
+     font-weight: 500;
+     color: #374151;
+ }
+
+ .input-group input {
+     width: 100%;
+     padding: 10px 12px;
+     border: 1px solid #D1D5DB;
+     border-radius: 6px;
+     font-size: 14px;
+     box-sizing: border-box;
+     /* Quan trọng để padding không làm vỡ khung */
+     transition: border-color 0.2s;
+ }
+
+ .input-group input:focus {
+     outline: none;
+     border-color: #8B5CF6;
+     /* Màu tím khi click vào */
+     box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+ }
+
+ .btn-login {
+     width: 100%;
+     padding: 12px;
+     background: linear-gradient(90deg, #7C3AED 0%, #6D28D9 100%);
+     /* Màu tím gradient */
+     color: white;
+     border: none;
+     border-radius: 6px;
+     font-weight: 600;
+     font-size: 14px;
+     cursor: pointer;
+     transition: opacity 0.2s;
+ }
+
+ .btn-login:hover {
+     opacity: 0.9;
+ }
+
+ .footer-text {
+     margin-top: 24px;
+     font-size: 14px;
+     color: #6B7280;
+ }
+
+ .footer-text a {
+     color: #7C3AED;
+     text-decoration: none;
+     font-weight: 500;
+ }
+
+ .logo-icon img.custom-logo {
+     width: 40px;
+     /* Chiều rộng bằng logo cũ */
+     height: 40px;
+     /* Chiều cao bằng logo cũ */
+     object-fit: contain;
+     /* Giúp ảnh không bị méo nếu tỉ lệ không vuông */
+     border-radius: 8px;
+     /* Bo góc nhẹ cho đẹp (tùy chọn) */
+ }

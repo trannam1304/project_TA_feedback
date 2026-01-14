@@ -1,0 +1,286 @@
+/* Import font */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+body {
+    background-color: #F9FAFB;
+}
+
+/* Link quay lại */
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 24px;
+    color: #4B5563;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: color 0.2s;
+}
+
+.back-link:hover {
+    color: #7C3AED;
+}
+
+/* Header Card */
+.class-header-card {
+    background: white;
+    padding: 32px;
+    border-radius: 16px;
+    border: 1px solid #E5E7EB;
+    margin-bottom: 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.class-title h1 {
+    margin: 0 0 12px 0;
+    font-size: 28px;
+    color: #111827;
+}
+
+.class-meta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.badge {
+    padding: 6px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.badge-beginner {
+    background: #DBEAFE;
+    color: #1E40AF;
+}
+
+.badge-intermediate {
+    background: #D1FAE5;
+    color: #065F46;
+}
+
+.badge-advanced {
+    background: #EDE9FE;
+    color: #5B21B6;
+}
+
+.schedule-text {
+    color: #6B7280;
+    font-size: 15px;
+}
+
+/* Nút Add Student */
+.btn-primary {
+    background: #4F46E5;
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-primary:hover {
+    background: #4338CA;
+}
+
+/* Bảng danh sách */
+.student-list-container {
+    background: white;
+    border: 1px solid #E5E7EB;
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.list-header {
+    display: grid;
+    grid-template-columns: 3fr 4fr 1fr;
+    padding: 16px 32px;
+    background: #F9FAFB;
+    border-bottom: 1px solid #E5E7EB;
+    font-size: 13px;
+    font-weight: 600;
+    color: #6B7280;
+    text-transform: uppercase;
+}
+
+.student-row {
+    display: grid;
+    grid-template-columns: 3fr 4fr 1fr;
+    padding: 20px 32px;
+    border-bottom: 1px solid #F3F4F6;
+    align-items: center;
+    transition: background 0.1s;
+}
+
+.student-row:hover {
+    background: #FAFAFA;
+}
+
+.student-row:last-child {
+    border-bottom: none;
+}
+
+/* Avatar & Info */
+.student-info {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.bg-purple {
+    background-color: #7C3AED;
+}
+
+.bg-blue {
+    background-color: #3B82F6;
+}
+
+.bg-pink {
+    background-color: #EC4899;
+}
+
+.student-name {
+    font-weight: 600;
+    color: #111827;
+}
+
+.student-note {
+    color: #4B5563;
+    font-size: 14px;
+}
+
+/* Action Buttons */
+.action-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #9CA3AF;
+}
+
+.icon-btn:hover {
+    color: #6D28D9;
+}
+
+.icon-btn.delete:hover {
+    color: #EF4444;
+}
+
+/* --- MODAL STYLES --- */
+.hidden {
+    display: none !important;
+}
+
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(2px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal-box {
+    background: white;
+    width: 500px;
+    padding: 32px;
+    border-radius: 16px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+.modal-box h2 {
+    margin: 0 0 24px 0;
+    font-size: 24px;
+    color: #111827;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+    color: #374151;
+}
+
+.form-group input,
+.form-group textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+    border-color: #8B5CF6;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+}
+
+.modal-footer {
+    display: flex;
+    gap: 12px;
+    margin-top: 32px;
+}
+
+.btn-cancel {
+    flex: 1;
+    padding: 12px;
+    background: white;
+    border: 1px solid #D1D5DB;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-submit {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(to right, #8B5CF6, #7C3AED);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-submit:hover {
+    opacity: 0.9;
+}

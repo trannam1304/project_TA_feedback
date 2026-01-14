@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classes - MindX Feedback</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../CSS/style.css">
+    <link rel="stylesheet" href="../CSS/dashboard.css">
+    <link rel="stylesheet" href="../CSS/classes.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon-sm">🎓</div>
+                <div class="logo-text">MindX <br><span>Mentor Feedback</span></div>
+            </div>
+            <nav>
+                <a href="dashboards.html" class="nav-item">Dashboard</a>
+                <a href="classes.html" class="nav-item">Classes</a>
+                <a href="create-feedback.html" class="nav-item">Create Feedback</a>
+                <a href="history.html" class="nav-item active">History</a>
+            </nav>
+            <div class="user-profile">
+                <button id="btnLogout" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="page-header">
+                <div>
+                    <h1>Classes</h1>
+                    <p class="subtitle">Manage your teaching classes</p>
+                </div>
+                <button id="openAddModalBtn" class="btn-primary">+ Add Class</button>
+            </header>
+
+            <div id="classList" class="class-grid">
+                <p>Loading classes...</p>
+            </div>
+        </main>
+    </div>
+
+    <div id="classModal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <h2 id="modalTitle">Add New Class</h2>
+
+            <form id="classForm">
+                <input type="hidden" id="classId">
+
+                <div class="input-group">
+                    <label>Class Name</label>
+                    <input type="text" id="className" placeholder="e.g. Web Development Basics" required>
+                </div>
+
+                <div class="input-group">
+                    <label>Level</label>
+                    <select id="classLevel">
+                        <option value="Beginner">Beginner</option>
+                        <option value="Intermediate">Intermediate</option>
+                        <option value="Advanced">Advanced</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label>Schedule</label>
+                    <input type="text" id="classSchedule" placeholder="e.g. Mon & Wed, 6:00 PM" required>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" id="closeModalBtn" class="btn-secondary">Cancel</button>
+                    <button type="submit" id="saveClassBtn" class="btn-primary">Add</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="../JS/classes.js"></script>
+</body>
+
+</html>

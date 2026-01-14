@@ -1,0 +1,202 @@
+/* Header riêng của trang Class */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+.page-header h1 {
+    margin: 0;
+    font-size: 24px;
+    color: #111827;
+}
+
+.subtitle {
+    color: #6B7280;
+    margin: 4px 0 0 0;
+    font-size: 14px;
+}
+
+/* Nút bấm tím */
+.btn-primary {
+    background: #7C3AED;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.btn-primary:hover {
+    background: #6D28D9;
+}
+
+/* Grid hiển thị Cards */
+.class-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    /* Tự động chia cột */
+    gap: 24px;
+}
+
+/* Style cho từng Card lớp học */
+.class-card {
+    background: white;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    padding: 24px;
+    position: relative;
+    transition: 0.2s;
+}
+
+.class-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    border-color: #7C3AED;
+}
+
+/* Icon box màu tím trong card */
+.card-icon {
+    width: 40px;
+    height: 40px;
+    background: #7C3AED;
+    color: white;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+}
+
+/* Các nút Edit/Delete góc trên phải */
+.card-actions {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    display: flex;
+    gap: 10px;
+}
+
+.action-btn {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: #9CA3AF;
+}
+
+.action-btn:hover {
+    color: #7C3AED;
+}
+
+.action-btn.delete:hover {
+    color: #EF4444;
+}
+
+.card-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #111827;
+    margin: 0 0 8px 0;
+}
+
+/* Badge Level (Beginner/Advanced...) */
+.level-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 500;
+    margin-bottom: 16px;
+}
+
+.level-beginner {
+    background: #EFF6FF;
+    color: #3B82F6;
+}
+
+.level-intermediate {
+    background: #ECFDF5;
+    color: #10B981;
+}
+
+.level-advanced {
+    background: #F5F3FF;
+    color: #8B5CF6;
+}
+
+.card-schedule {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #6B7280;
+    font-size: 13px;
+}
+
+/* --- MODAL STYLES --- */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    /* Nền tối mờ */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.hidden {
+    display: none;
+}
+
+.modal-box {
+    background: white;
+    width: 400px;
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+}
+
+.modal-box h2 {
+    margin-top: 0;
+    font-size: 20px;
+}
+
+.input-group {
+    margin-bottom: 20px;
+}
+
+.input-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.input-group input,
+.input-group select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #D1D5DB;
+    border-radius: 6px;
+    box-sizing: border-box;
+    /* Quan trọng để không vỡ layout */
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 30px;
+}
+
+.btn-secondary {
+    background: white;
+    border: 1px solid #D1D5DB;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+}

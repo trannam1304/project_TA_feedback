@@ -1,0 +1,219 @@
+/* File: CSS/dashboard.css */
+body {
+    margin: 0;
+    font-family: 'Inter', sans-serif;
+    background-color: #F9FAFB;
+}
+
+.app-container {
+    display: flex;
+    height: 100vh;
+}
+
+/* Sidebar */
+.sidebar {
+    width: 210px;
+    background: white;
+    border-right: 1px solid #E5E7EB;
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 40px;
+    font-weight: bold;
+    color: #4B5563;
+}
+
+.logo span {
+    color: #9CA3AF;
+    font-size: 12px;
+    font-weight: normal;
+}
+
+.logo-icon-sm {
+    background: #7C3AED;
+    color: white;
+    padding: 5px;
+    border-radius: 6px;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    color: #6B7280;
+    text-decoration: none;
+    border-radius: 8px;
+    margin-bottom: 4px;
+}
+
+.nav-item:hover,
+.nav-item.active {
+    background-color: #F3F4F6;
+    color: #7C3AED;
+}
+
+.nav-item .icon {
+    margin-right: 12px;
+    font-family: sans-serif;
+}
+
+.user-profile {
+    margin-top: auto;
+    border-top: 1px solid #E5E7EB;
+    padding-top: 20px;
+}
+
+.btn-logout {
+    margin-top: 10px;
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: #EF4444;
+    cursor: pointer;
+    text-align: left;
+}
+
+/* Main Content */
+.main-content {
+    flex: 1;
+    padding: 40px;
+    overflow-y: auto;
+}
+
+.date-text {
+    color: #6B7280;
+    font-size: 14px;
+    margin-top: 4px;
+}
+
+/* Banner Quote */
+.banner-quote {
+    background: linear-gradient(90deg, #3B82F6 0%, #8B5CF6 100%);
+    border-radius: 16px;
+    padding: 40px;
+    color: white;
+    margin-bottom: 30px;
+}
+
+.quote-content {
+    font-size: 18px;
+    font-weight: 500;
+    margin-bottom: 10px;
+}
+
+.quote-content::before {
+    content: '" ';
+}
+
+/* Grids */
+.stats-grid,
+.actions-grid {
+    display: grid;
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stats-grid {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.actions-grid {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.card {
+    background: white;
+    padding: 24px;
+    border-radius: 12px;
+    border: 1px solid #E5E7EB;
+}
+
+.stat-card h3 {
+    font-size: 32px;
+    margin: 0;
+    color: #111827;
+}
+
+.stat-card p {
+    color: #6B7280;
+    margin: 10px 0 0 0;
+    font-size: 14px;
+}
+
+.icon-box {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    margin-bottom: 16px;
+}
+
+.blue {
+    background: #3B82F6;
+}
+
+.purple {
+    background: #8B5CF6;
+}
+
+.green {
+    background: #10B981;
+}
+
+.orange {
+    background: #F97316;
+}
+
+/* Action Cards */
+/* Thêm vào file CSS để thẻ a hiển thị giống hệt thẻ div cũ */
+.action-card {
+    text-decoration: none;
+    /* Bỏ gạch chân */
+    color: inherit;
+    /* Giữ nguyên màu chữ đen */
+    display: block;
+    /* Giúp thẻ a hoạt động như khối hộp */
+    cursor: pointer;
+    /* Hiện bàn tay khi di chuột */
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+/* Hiệu ứng khi di chuột vào (tùy chọn cho đẹp) */
+.action-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.icon-outline {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+}
+
+.icon-outline.blue {
+    background: #EFF6FF;
+    color: #3B82F6;
+}
+
+.icon-outline.purple {
+    background: #F5F3FF;
+    color: #8B5CF6;
+}
+
+.icon-outline.green {
+    background: #ECFDF5;
+    color: #10B981;
+}

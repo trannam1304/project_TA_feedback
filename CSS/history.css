@@ -1,0 +1,335 @@
+/* --- FILTER CARD --- */
+.filter-card {
+    background: white;
+    padding: 24px;
+    border-radius: 12px;
+    border: 1px solid #E5E7EB;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.filter-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.filter-header h3 {
+    margin: 0;
+    font-size: 16px;
+    color: #111827;
+}
+
+.btn-text {
+    background: none;
+    border: none;
+    color: #7C3AED;
+    cursor: pointer;
+    font-weight: 500;
+    font-size: 13px;
+}
+
+.filter-row {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 150px;
+}
+
+.filter-group.grow {
+    flex: 2;
+}
+
+/* Ô Search dài hơn */
+
+.filter-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #6B7280;
+}
+
+.filter-group select,
+.filter-group input {
+    padding: 10px 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    background: #fff;
+    color: #374151;
+}
+
+.filter-group select:disabled {
+    background: #F3F4F6;
+    cursor: not-allowed;
+}
+
+.search-input {
+    position: relative;
+}
+
+.search-input input {
+    width: 100%;
+    padding-right: 35px;
+    box-sizing: border-box;
+}
+
+.search-input .btn-icon {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+/* --- TABLE STYLES --- */
+.table-container {
+    background: white;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.history-table th {
+    background: #F9FAFB;
+    padding: 14px 24px;
+    text-align: left;
+    font-weight: 600;
+    color: #6B7280;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.history-table td {
+    padding: 16px 24px;
+    border-bottom: 1px solid #F3F4F6;
+    color: #111827;
+}
+
+.history-table tr:last-child td {
+    border-bottom: none;
+}
+
+.history-table tr:hover {
+    background: #FAFAFA;
+}
+
+/* Student Info with Avatar */
+.student-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 500;
+}
+
+.avatar-sm {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #8B5CF6;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+}
+
+.class-badge {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.preview-text {
+    max-width: 300px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #6B7280;
+}
+
+.action-cell button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    margin-left: 8px;
+    opacity: 0.6;
+    transition: 0.2s;
+}
+
+.action-cell button:hover {
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+/* --- MODAL --- */
+.hidden {
+    display: none !important;
+}
+
+.modal-overlay {
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(2px);
+}
+
+.modal-card {
+    background: white;
+    width: 600px;
+    max-height: 85vh;
+    border-radius: 16px;
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    position: relative;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.modal-header h2 {
+    margin: 0;
+    font-size: 20px;
+    color: #111827;
+}
+
+.btn-copy {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    background: white;
+    color: #374151;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: 0.2s;
+}
+
+.btn-copy:hover {
+    background: #F3F4F6;
+}
+
+.modal-meta {
+    color: #6B7280;
+    font-size: 13px;
+    margin-bottom: 12px;
+}
+
+.tag-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+}
+
+.tag-badge.blue {
+    background: #DBEAFE;
+    color: #1E40AF;
+}
+
+.modal-scroll-content {
+    overflow-y: auto;
+    padding-right: 5px;
+    flex: 1;
+}
+
+.section-block {
+    margin-bottom: 20px;
+}
+
+.section-block label {
+    display: block;
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 8px;
+    color: #111827;
+}
+
+.content-box {
+    background: #F9FAFB;
+    padding: 16px;
+    border-radius: 8px;
+    border: 1px solid #E5E7EB;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #4B5563;
+}
+
+/* List Styles */
+ul.check-list,
+ul.arrow-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+ul.check-list li,
+ul.arrow-list li {
+    font-size: 14px;
+    color: #4B5563;
+    margin-bottom: 8px;
+    padding-left: 24px;
+    position: relative;
+}
+
+/* Dấu tích xanh */
+ul.check-list li::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    color: #10B981;
+    font-weight: bold;
+}
+
+/* Mũi tên xanh dương */
+ul.arrow-list li::before {
+    content: "→";
+    position: absolute;
+    left: 0;
+    color: #3B82F6;
+    font-weight: bold;
+}
+
+.btn-close-wide {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #E5E7EB;
+    background: white;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #374151;
+    margin-top: 10px;
+}
+
+.btn-close-wide:hover {
+    background: #F9FAFB;
+}
