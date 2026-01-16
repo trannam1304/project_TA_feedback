@@ -1,34 +1,39 @@
 // File: JS/login.js
-
-// 1. Import đúng đường dẫn
 import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { auth } from "./common/firebase_config.js"; // Dấu chấm (.) nghĩa là cùng thư mục cha JS
+import { auth } from "./common/firebase_config.js";
 
-console.log("File login.js đã được load!"); // Dòng này để test xem file có chạy không
+console.log("File login.js đã được load!");
 
 const loginForm = document.getElementById('loginForm');
 
 if (loginForm) {
-    loginForm.addEventListener('submit', async (e) => {
-        e.preventDefault(); // QUAN TRỌNG: Ngăn trang web tự load lại
-        console.log("Nút Login đã được bấm!");
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    console.log("Nút Login đã được bấm!");
 
-        const email = document.getElementById('email').value;
-        const password = document.getElementById('password').value;
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
 
-        try {
-            const userCredential = await signInWithEmailAndPassword(auth, email, password);
-            console.log("Đăng nhập thành công:", userCredential.user);
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      console.log("Đăng nhập thành công:", userCredential.user);
 
-            alert("Login Success!");
-            // Chuyển trang: Vì đang ở folder HTML, gọi tên file cùng folder là được
-            window.location.href = "dashboards.html";
+      // Lưu user tạm thời để dashboard đọc (fallback nếu onAuthState chưa kịp chạy)
+      const userInfo = {
+        uid: userCredential.user.uid || null,
+        displayName: userCredential.user.displayName || (email.split('@')[0]),
+        email: userCredential.user.email || email
+      };
+      localStorage.setItem('mx_user', JSON.stringify(userInfo));
 
-        } catch (error) {
-            console.error("Lỗi:", error.code, error.message);
-            alert("Lỗi: " + error.message);
-        }
-    });
+      // Redirect tới dashboard
+      window.location.href = "dashboards.html";
+
+    } catch (error) {
+      console.error("Lỗi:", error.code, error.message);
+      alert("Lỗi: " + error.message);
+    }
+  });
 } else {
-    console.error("Lỗi: Không tìm thấy Form có id='loginForm' trong HTML");
+  console.error("Lỗi: Không tìm thấy Form có id='loginForm' trong HTML");
 }

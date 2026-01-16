@@ -1,0 +1,46 @@
+/* File: CSS/style.css - cơ bản cho toàn site */
+:root {
+  --bg: #F9FAFB;
+  --text: #111827;
+  --muted: #6B7280;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Khi còn đang load (tránh flash nội dung "Loading..." lớn), ta có thể giảm opacity */
+.app-loading .main-content,
+.app-loading .stats-grid,
+.app-loading .actions-grid {
+  opacity: 0.25;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+/* User profile avatar baseline */
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: #EEF2FF;
+  color: #4B5563;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+/* Button base */
+button { font-family: inherit; }
+
+/* Responsive small screens */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .app-container { display: block; }
+}
