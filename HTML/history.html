@@ -1,140 +1,148 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
-
-<head>
-    <meta charset="UTF-8">
+  <head>
+    <meta charset="UTF-8" />
     <title>Feedback History</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../CSS/style.css">
-    <link rel="stylesheet" href="../CSS/dashboard.css">
-    <link rel="stylesheet" href="../CSS/history.css">
-</head>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../CSS/style.css" />
+    <link rel="stylesheet" href="../CSS/dashboard.css" />
+    <link rel="stylesheet" href="../CSS/history.css" />
+  </head>
 
-<body>
+  <body>
     <div class="app-container">
-        <aside class="sidebar">
-                        <div class="logo">
-                <div class="logo-icon-sm">🎓</div>
-                <div class="logo-text">
-                    MindX <br><span>Mentor Feedback</span>
-                </div>
-            </div>
-            <nav>
-                <a href="dashboards.html" class="nav-item">Dashboard</a>
-                <a href="classes.html" class="nav-item">Classes</a>
-                <a href="create-feedback.html" class="nav-item">Create Feedback</a>
-                <a href="history.html" class="nav-item active">History</a>
-            </nav>
-            <div class="user-profile">
-                <button id="btnLogout" class="btn-logout">Logout</button>
-            </div>
-        </aside>
+      <aside class="sidebar">
+        <div class="logo">
+          <div class="logo-icon-sm">🎓</div>
+          <div class="logo-text">MindX <br /><span>Mentor Feedback</span></div>
+        </div>
+        <nav>
+          <a href="dashboards.html" class="nav-item">Dashboard</a>
+          <a href="classes.html" class="nav-item">Classes</a>
+          <a href="create-feedback.html" class="nav-item">Create Feedback</a>
+          <a href="history.html" class="nav-item active">History</a>
+          <a href="branchs.html" class="nav-item">Branchs</a>
+        </nav>
+        <div class="user-profile">
+          <button id="btnLogout" class="btn-logout">Logout</button>
+        </div>
+      </aside>
 
-        <main class="main-content">
-            <div class="page-header">
-                <h1>Feedback History</h1>
-                <p>View and manage all feedback records</p>
-            </div>
+      <main class="main-content">
+        <div class="page-header">
+          <h1>Feedback History</h1>
+          <p>View and manage all feedback records</p>
+        </div>
 
-            <div class="filter-card">
-                <div class="filter-header">
-                    <h3>Filters</h3>
-                    <button id="btnClearFilter" class="btn-text">Clear All</button>
-                </div>
+        <div class="filter-card">
+          <div class="filter-header">
+            <h3>Filters</h3>
+            <button id="btnClearFilter" class="btn-text">Clear All</button>
+          </div>
 
-                <div class="filter-row">
-                    <div class="filter-group">
-                        <label>Class</label>
-                        <select id="filterClass">
-                            <option value="">All Classes</option>
-                            <option disabled>Loading...</option>
-                        </select>
-                    </div>
-
-                    <div class="filter-group">
-                        <label>Student</label>
-                        <select id="filterStudent" disabled>
-                            <option value="">All Students</option>
-                        </select>
-                    </div>
-
-                    <div class="filter-group">
-                        <label>Session Context</label>
-                        <select id="filterSession">
-                            <option value="">All Sessions</option>
-                        </select>
-                    </div>
-
-                    <div class="filter-group grow">
-                        <label>Search</label>
-                        <div class="search-input">
-                            <input type="text" id="filterSearch" placeholder="Search content...">
-                            <button id="btnSearch" class="btn-icon">🔍</button>
-                        </div>
-                    </div>
-                </div>
+          <div class="filter-row">
+            <div class="filter-group">
+              <label>Class</label>
+              <select id="filterClass">
+                <option value="">All Classes</option>
+                <option disabled>Loading...</option>
+              </select>
             </div>
 
-            <div class="table-container">
-                <table class="history-table">
-                    <thead>
-                        <tr>
-                            <th>Student</th>
-                            <th>Class</th>
-                            <th>Feedback Preview</th>
-                            <th>Date</th>
-                            <th style="text-align: right;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="historyTableBody">
-                    </tbody>
-                </table>
-                <div id="noDataMessage" class="no-data hidden">No feedback records found.</div>
+            <div class="filter-group">
+              <label>Student</label>
+              <select id="filterStudent" disabled>
+                <option value="">All Students</option>
+              </select>
             </div>
-        </main>
+
+            <div class="filter-group">
+              <label>Session Context</label>
+              <select id="filterSession">
+                <option value="">All Sessions</option>
+              </select>
+            </div>
+
+            <div class="filter-group grow">
+              <label>Search</label>
+              <div class="search-input">
+                <input
+                  type="text"
+                  id="filterSearch"
+                  placeholder="Search content..."
+                />
+                <button id="btnSearch" class="btn-icon">🔍</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Class</th>
+                <th>Feedback Preview</th>
+                <th>Date</th>
+                <th style="text-align: right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+          <div id="noDataMessage" class="no-data hidden">
+            No feedback records found.
+          </div>
+        </div>
+      </main>
     </div>
 
     <div id="viewModal" class="modal-overlay hidden">
-        <div class="modal-card">
-            <div class="modal-header">
-                <h2 id="modalStudentName">Feedback Detail</h2>
-                <button class="btn-copy" onclick="copyToClipboard()">
-                    <span class="material-symbols-outlined" style="font-size:16px">content_copy</span> Copy
-                </button>
-            </div>
-
-            <div class="modal-meta">
-                <span id="modalMetaInfo">Loading...</span>
-            </div>
-
-            <div class="modal-tags">
-                <span class="tag-badge blue">AI Generated</span>
-            </div>
-
-            <div class="modal-scroll-content">
-                <div class="section-block">
-                    <label>Feedback Content</label>
-                    <div class="content-box" id="modalMainContent">...</div>
-                </div>
-
-                <div class="section-block">
-                    <label>Strengths</label>
-                    <ul class="check-list" id="modalStrengths"></ul>
-                </div>
-
-                <div class="section-block">
-                    <label>Areas for Improvement</label>
-                    <ul class="arrow-list" id="modalImprovements"></ul>
-                </div>
-            </div>
-
-            <div class="modal-footer">
-                <button id="btnCloseView" class="btn-close-wide">Close</button>
-            </div>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="modalStudentName">Feedback Detail</h2>
+          <button class="btn-copy" onclick="copyToClipboard()">
+            <span class="material-symbols-outlined" style="font-size: 16px"
+              >content_copy</span
+            >
+            Copy
+          </button>
         </div>
+
+        <div class="modal-meta">
+          <span id="modalMetaInfo">Loading...</span>
+        </div>
+
+        <div class="modal-tags">
+          <span class="tag-badge blue">AI Generated</span>
+        </div>
+
+        <div class="modal-scroll-content">
+          <div class="section-block">
+            <label>Feedback Content</label>
+            <div class="content-box" id="modalMainContent">...</div>
+          </div>
+
+          <div class="section-block">
+            <label>Strengths</label>
+            <ul class="check-list" id="modalStrengths"></ul>
+          </div>
+
+          <div class="section-block">
+            <label>Areas for Improvement</label>
+            <ul class="arrow-list" id="modalImprovements"></ul>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btnCloseView" class="btn-close-wide">Close</button>
+        </div>
+      </div>
     </div>
     <script type="module" src="../JS/history.js"></script>
     <script type="module" src="../JS/user-profile.js"></script>
-</body>
-
+  </body>
 </html>

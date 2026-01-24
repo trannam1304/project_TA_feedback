@@ -34,20 +34,72 @@ const openAddModalBtn = document.getElementById('openAddModalBtn');
 const closeModalBtn = document.getElementById('closeModalBtn');
 const classTypeSelect = document.getElementById('classType');
 const classLevelSelect = document.getElementById('classLevel');
-const classCampusSelect = document.getElementById('classCampus');
+const classbranchsSelect = document.getElementById('classbranchs');
 const classStartDateInput = document.getElementById('classStartDate');
 const classTimeInput = document.getElementById('classTime');
 
 let isEditing = false;
+let branchsesData = []; // Lưu danh sách cơ sở
 
 // ===== AUTH CHECK =====
 onAuthStateChanged(auth, (user) => {
     if (user) {
+        loadbranchses(user.uid);
         loadClasses(user.uid);
     } else {
         window.location.href = "login.html";
     }
 });
+
+// ===== LOAD branchsES FROM FIREBASE =====
+async function loadbranchses(userId) {
+    try {
+        const q = query(collection(db, "branchses"), where("uid", "==", userId));
+        const querySnapshot = await getDocs(q);
+
+        branchsesData = [];
+        classbranchsSelect.innerHTML = '<option value="">-- Chọn cơ sở --</option>';
+
+        if (querySnapshot.empty) {
+            // Hiển thị thông báo nếu chưa có cơ sở
+            classbranchsSelect.innerHTML = '<option value="">⚠️ Chưa có cơ sở. Vui lòng thêm cơ sở trước!</option>';
+            classbranchsSelect.disabled = true;
+            
+            // Hiển thị alert với link đến trang branchs
+            const userConfirm = confirm(
+                "⚠️ Bạn chưa có cơ sở nào!\n\n" +
+                "Vui lòng thêm cơ sở trước khi tạo lớp học.\n\n" +
+                "Bạn có muốn chuyển đến trang quản lý cơ sở không?"
+            );
+            
+            if (userConfirm) {
+                window.location.href = "branchs.html";
+            }
+            return;
+        }
+
+        classbranchsSelect.disabled = false;
+
+        querySnapshot.forEach((docSnap) => {
+            const data = docSnap.data();
+            branchsesData.push({
+                id: docSnap.id,
+                code: data.code,
+                name: data.name
+            });
+
+            // Thêm option vào select
+            const option = document.createElement('option');
+            option.value = data.code;
+            option.textContent = `${data.name} (${data.code})`;
+            classbranchsSelect.appendChild(option);
+        });
+
+    } catch (error) {
+        console.error("Error loading branchses:", error);
+        classbranchsSelect.innerHTML = '<option value="">❌ Lỗi tải cơ sở</option>';
+    }
+}
 
 // ===== LOAD CLASSES FROM FIREBASE =====
 async function loadClasses(userId) {
@@ -133,17 +185,17 @@ classTypeSelect.addEventListener('change', () => {
 });
 
 // ===== UPDATE PREVIEW KHI THAY ĐỔI INPUT =====
-[classCampusSelect, classTypeSelect, classLevelSelect, classStartDateInput].forEach(el => {
+[classbranchsSelect, classTypeSelect, classLevelSelect, classStartDateInput].forEach(el => {
     el.addEventListener('change', updatePreview);
 });
 
 function updatePreview() {
-    const campus = classCampusSelect.value;
+    const branchsCode = classbranchsSelect.value;
     const type = classTypeSelect.value;
     const level = classLevelSelect.value;
     const startDate = classStartDateInput.value;
 
-    if (campus && type && level && startDate) {
+    if (branchsCode && type && level && startDate) {
         const date = new Date(startDate);
         const day = String(date.getDate()).padStart(2, '0');
         const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -152,11 +204,15 @@ function updatePreview() {
         const typeName = CLASS_TYPE_NAMES[type];
         const levelShort = level.charAt(0);
         
+        // Tìm tên cơ sở từ branchsesData
+        const branchs = branchsesData.find(c => c.code === branchsCode);
+        const branchsName = branchs ? branchs.name : `Cơ sở ${branchsCode}`;
+        
         // Full name: "Cơ sở A - Computer Sciences Intensive - 29/10/2026"
-        const fullName = `Cơ sở ${campus} - ${typeName} ${level} - ${day}/${month}/${year}`;
+        const fullName = `${branchsName} - ${typeName} ${level} - ${day}/${month}/${year}`;
         
         // Short name: "CSA-CSI-29/10/26"
-        const shortName = `CS${campus}-${type}${levelShort}-${day}/${month}/${String(year).slice(2)}`;
+        const shortName = `CS${branchsCode}-${type}${levelShort}-${day}/${month}/${String(year).slice(2)}`;
         
         document.getElementById('previewFullName').textContent = fullName;
         document.getElementById('previewShortName').textContent = shortName;
@@ -168,6 +224,20 @@ function updatePreview() {
 
 // ===== MỞ MODAL THÊM MỚI =====
 openAddModalBtn.addEventListener('click', () => {
+    // Kiểm tra xem đã có cơ sở chưa
+    if (branchsesData.length === 0) {
+        const userConfirm = confirm(
+            "⚠️ Bạn chưa có cơ sở nào!\n\n" +
+            "Vui lòng thêm cơ sở trước khi tạo lớp học.\n\n" +
+            "Bạn có muốn chuyển đến trang quản lý cơ sở không?"
+        );
+        
+        if (userConfirm) {
+            window.location.href = "branchs.html";
+        }
+        return;
+    }
+
     isEditing = false;
     document.getElementById('modalTitle').innerText = "Add New Class";
     document.getElementById('saveClassBtn').innerText = "Add";
@@ -207,7 +277,7 @@ window.openEditModal = async (id) => {
 
         // Điền dữ liệu vào form
         document.getElementById('classId').value = id;
-        classCampusSelect.value = classData.campus || "";
+        classbranchsSelect.value = classData.branchs || classData.branchsCode || "";
         classTypeSelect.value = classData.type || "";
         
         // Cập nhật level options
@@ -238,11 +308,18 @@ classForm.addEventListener('submit', async (e) => {
     btn.disabled = true;
 
     try {
-        const campus = classCampusSelect.value;
+        const branchsCode = classbranchsSelect.value;
         const type = classTypeSelect.value;
         const level = classLevelSelect.value;
         const startDate = classStartDateInput.value;
         const time = classTimeInput.value;
+        
+        if (!branchsCode) {
+            alert("❌ Vui lòng chọn cơ sở!");
+            btn.innerText = originalText;
+            btn.disabled = false;
+            return;
+        }
         
         // Tạo tên lớp
         const date = new Date(startDate);
@@ -253,13 +330,18 @@ classForm.addEventListener('submit', async (e) => {
         const typeName = CLASS_TYPE_NAMES[type];
         const levelShort = level.charAt(0);
         
-        const fullName = `Cơ sở ${campus} - ${typeName} ${level} - ${day}/${month}/${year}`;
-        const shortName = `CS${campus}-${type}${levelShort}-${day}/${month}/${String(year).slice(2)}`;
+        // Tìm tên cơ sở
+        const branchs = branchsesData.find(c => c.code === branchsCode);
+        const branchsName = branchs ? branchs.name : `Cơ sở ${branchsCode}`;
+        
+        const fullName = `${branchsName} - ${typeName} ${level} - ${day}/${month}/${year}`;
+        const shortName = `CS${branchsCode}-${type}${levelShort}-${day}/${month}/${String(year).slice(2)}`;
         const schedule = `${day}/${month}/${year} - ${time}`;
 
         const classData = {
             uid: auth.currentUser.uid,
-            campus,
+            branchs: branchsCode,
+            branchsName: branchsName,
             type,
             level,
             startDate,
