@@ -206,13 +206,13 @@ function updatePreview() {
         
         // Tìm tên cơ sở từ branchsesData
         const branchs = branchsesData.find(c => c.code === branchsCode);
-        const branchsName = branchs ? branchs.name : `Cơ sở ${branchsCode}`;
+        const branchsName = branchs ? branchs.name : `${branchsCode}`;
         
         // Full name: "Cơ sở A - Computer Sciences Intensive - 29/10/2026"
         const fullName = `${branchsName} - ${typeName} ${level} - ${day}/${month}/${year}`;
         
-        // Short name: "CSA-CSI-29/10/26"
-        const shortName = `CS${branchsCode}-${type}${levelShort}-${day}/${month}/${String(year).slice(2)}`;
+
+        const shortName = `${branchsCode}-${type}${levelShort}-${day}/${month}/${String(year).slice(2)}`;
         
         document.getElementById('previewFullName').textContent = fullName;
         document.getElementById('previewShortName').textContent = shortName;
@@ -335,7 +335,7 @@ classForm.addEventListener('submit', async (e) => {
         const branchsName = branchs ? branchs.name : `Cơ sở ${branchsCode}`;
         
         const fullName = `${branchsName} - ${typeName} ${level} - ${day}/${month}/${year}`;
-        const shortName = `CS${branchsCode}-${type}${levelShort}-${day}/${month}/${String(year).slice(2)}`;
+        const shortName = `${branchsCode}-${type}${levelShort}-${day}/${month}/${String(year).slice(2)}`;
         const schedule = `${day}/${month}/${year} - ${time}`;
 
         const classData = {
