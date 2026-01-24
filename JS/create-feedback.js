@@ -1,284 +1,374 @@
-// File: JS/create-feedback.js
-
-// 1. SỬA IMPORT: Thêm "addDoc" vào danh sách
-import { collection, getDocs, doc, setDoc, addDoc, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+// JS/create-feedback.js — render 14 static sessions in UI (no fetching sessions docs)
+import { collection, getDocs, doc, setDoc, addDoc, query, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { db, auth } from "./common/firebase_config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-// STATE
+console.log("create-feedback.js loaded (static session UI)");
+
+/* STATE */
 let currentStep = 1;
 let selectedClassId = null;
-let selectedClassName = ""; // <--- THÊM BIẾN NÀY (Để lưu tên lớp)
+let selectedClassName = "";
 let selectedStudentId = null;
-let selectedStudentName = ""; // <--- THÊM BIẾN NÀY (Để lưu tên HS)
-let currentSessionIdx = null;
-let unsubscribeSessions = null;
+let selectedStudentName = "";
+let selectedSessionNum = null;
+let selectedSessionId = null;
 
-// DOM
-const btnNext = document.getElementById('btnNext');
-const btnPrev = document.getElementById('btnPrev');
+/* DOM helpers */
+const $ = id => document.getElementById(id);
+const btnNext = $('btnNext');
+const btnPrev = $('btnPrev');
+function safeAddListener(el, evt, fn) { if (!el) return; el.addEventListener(evt, fn); }
 
+/* Auth -> load classes */
 onAuthStateChanged(auth, (user) => {
-    if (user) {
-        fetchClasses(user.uid);
-    } else {
-        window.location.href = "login.html";
-    }
+  if (user) {
+    fetchClasses(user.uid);
+    // render static session selection so UI always shows 14 boxes
+    renderSessionSelection();
+    updateWizardUI();
+  } else {
+    window.location.href = "login.html";
+  }
 });
 
-// --- STEP 1: LOAD CLASSES ---
+/* STEP 1: fetch classes (unchanged) */
 async function fetchClasses(uid) {
-    const list = document.getElementById('classList');
-    list.innerHTML = 'Loading...';
-
+  const list = $('classList');
+  if (!list) return;
+  list.innerHTML = 'Loading classes...';
+  try {
     const q = query(collection(db, "classes"), where("uid", "==", uid));
     const snapshot = await getDocs(q);
-
     list.innerHTML = '';
-    if (snapshot.empty) list.innerHTML = "<p>No classes found.</p>";
-
+    if (snapshot.empty) { list.innerHTML = "<p>No classes found.</p>"; return; }
     snapshot.forEach(docSnap => {
-        const data = docSnap.data();
-        const div = document.createElement('div');
-        div.className = 'selection-card';
-        div.innerHTML = `
-            <div class="avatar-circle">C</div>
-            <div><strong>${data.name}</strong><br><small>${data.level}</small></div>
-        `;
-        div.onclick = () => {
-            document.querySelectorAll('#classList .selection-card').forEach(c => c.classList.remove('selected'));
-            div.classList.add('selected');
-
-            selectedClassId = docSnap.id;
-            selectedClassName = data.name; // <--- CẬP NHẬT TÊN LỚP (Quan trọng cho History)
-
-            btnNext.disabled = false;
-        };
-        list.appendChild(div);
+      const data = docSnap.data() || {};
+      const div = document.createElement('div');
+      div.className = 'selection-card';
+      div.innerHTML = `
+        <div class="avatar-circle">${data.name ? data.name.charAt(0) : 'C'}</div>
+        <div><strong>${data.name || 'Unnamed'}</strong><br><small>${data.level || ''}</small></div>
+      `;
+      div.onclick = () => {
+        document.querySelectorAll('#classList .selection-card').forEach(c => c.classList.remove('selected'));
+        div.classList.add('selected');
+        selectedClassId = docSnap.id;
+        selectedClassName = data.name || "";
+        // auto-move to step 2
+        currentStep = 2;
+        renderSessionSelection(); // ensure session boxes present
+        updateWizardUI();
+      };
+      list.appendChild(div);
     });
+  } catch (err) {
+    console.error('fetchClasses error', err);
+    list.innerHTML = `<p>Error loading classes: ${err.message}</p>`;
+  }
 }
 
-// --- STEP 3: LOAD STUDENTS ---
+/* STEP 2: render 14 static session boxes - FIXED VERSION */
+function renderSessionSelection() {
+  const container = $('sessionSelection');
+  if (!container) {
+    console.error('❌ sessionSelection container NOT FOUND!');
+    return;
+  }
+  
+  console.log('✅ Rendering 14 session boxes...');
+  container.innerHTML = ''; // Clear existing content
+  
+  // Create 14 session boxes
+  for (let i = 1; i <= 14; i++) {
+    const box = document.createElement('div');
+    box.className = 'session-box';
+    
+    // If this session was already selected, mark it
+    if (selectedSessionNum === i) {
+      box.classList.add('selected');
+    }
+    
+    // Set content
+    box.innerHTML = `<span>Buổi ${i}</span>`;
+    
+    // Click handler
+    box.onclick = () => {
+      console.log(`📌 Session ${i} clicked`);
+      
+      // Update selection
+      selectedSessionNum = i;
+      selectedSessionId = `session_${i}`;
+      
+      // Update UI
+      container.querySelectorAll('.session-box').forEach(b => b.classList.remove('selected'));
+      box.classList.add('selected');
+      
+      // Enable Next button
+      if (btnNext) {
+        btnNext.disabled = false;
+        console.log('✅ Next button enabled');
+      }
+    };
+    
+    container.appendChild(box);
+  }
+  
+  console.log(`✅ Successfully created ${container.children.length} session boxes`);
+  
+  // Debug: Check if boxes are visible
+  const boxes = container.querySelectorAll('.session-box');
+  console.log('Session boxes:', boxes.length, 'Display:', container.style.display);
+}
+
+/* STEP 4: fetch students (unchanged) */
 async function fetchStudents() {
-    const list = document.getElementById('studentList');
-    list.innerHTML = 'Loading students...';
-
-    document.getElementById('sessionWrapper').classList.add('hidden');
-    if (unsubscribeSessions) unsubscribeSessions();
-
+  const list = $('studentList');
+  if (!list) return;
+  list.innerHTML = 'Loading students...';
+  const wrapper = $('sessionWrapper');
+  if (wrapper) wrapper.classList.add('hidden');
+  try {
     const snapshot = await getDocs(collection(db, "classes", selectedClassId, "students"));
     list.innerHTML = '';
-
-    if (snapshot.empty) list.innerHTML = "<p>No students in this class.</p>";
-
+    if (snapshot.empty) { list.innerHTML = "<p>No students in this class.</p>"; return; }
     snapshot.forEach(docSnap => {
-        const data = docSnap.data();
-        const div = document.createElement('div');
-        div.className = 'selection-card';
-        div.innerHTML = `
-            <div class="avatar-circle" style="background:#F472B6">${data.name.charAt(0)}</div>
-            <div><strong>${data.name}</strong></div>
-        `;
-
-        div.onclick = () => {
-            document.querySelectorAll('#studentList .selection-card').forEach(c => c.classList.remove('selected'));
-            div.classList.add('selected');
-
-            selectedStudentId = docSnap.id;
-            selectedStudentName = data.name; // <--- CẬP NHẬT TÊN HS (Quan trọng cho History)
-
-            document.getElementById('selectedStudentLabel').innerText = `for ${data.name}`;
-
-            // Hiện khung Session
-            document.getElementById('sessionWrapper').classList.remove('hidden');
-            initSessionListener();
-        };
-        list.appendChild(div);
+      const data = docSnap.data() || {};
+      const div = document.createElement('div');
+      div.className = 'selection-card';
+      div.innerHTML = `
+        <div class="avatar-circle" style="background:#F472B6">${data.name ? data.name.charAt(0) : 'S'}</div>
+        <div><strong>${data.name || 'Unnamed Student'}</strong></div>
+      `;
+      div.onclick = async () => {
+        document.querySelectorAll('#studentList .selection-card').forEach(c => c.classList.remove('selected'));
+        div.classList.add('selected');
+        selectedStudentId = docSnap.id;
+        selectedStudentName = data.name || "";
+        const lbl = $('selectedStudentLabel'); if (lbl) lbl.innerText = `for ${selectedStudentName}`;
+        if (wrapper) wrapper.classList.remove('hidden');
+        // render static student session grid (no fetching session docs)
+        renderStudentSessionGridStatic();
+      };
+      list.appendChild(div);
     });
+  } catch (err) {
+    console.error('fetchStudents error', err);
+    list.innerHTML = `<p>Error loading students: ${err.message}</p>`;
+  }
 }
 
-// --- LOGIC SESSION REALTIME ---
-function initSessionListener() {
-    const grid = document.getElementById('sessionGrid');
-    grid.innerHTML = 'Loading...';
-
-    const sessionsRef = collection(db, "classes", selectedClassId, "students", selectedStudentId, "sessions");
-
-    unsubscribeSessions = onSnapshot(sessionsRef, (snapshot) => {
-        const savedData = {};
-        snapshot.forEach(doc => {
-            savedData[doc.id] = doc.data().comment;
+/* Render session grid for selected student — STATIC 14 boxes (no fetch) */
+function renderStudentSessionGridStatic() {
+  const grid = $('sessionGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  // We intentionally DO NOT fetch session docs; all boxes start empty
+  for (let i = 1; i <= 14; i++) {
+    const sId = `session_${i}`;
+    const box = document.createElement('div');
+    box.className = `session-box ${selectedSessionNum === i ? 'selected' : ''}`;
+    // No comment indicator (all blank)
+    box.innerHTML = `<span>${i}</span><span class="icon"></span>`;
+    box.onclick = () => {
+      selectedSessionNum = i;
+      selectedSessionId = sId;
+      // sync highlight with step2 if present
+      const sessionSelection = $('sessionSelection');
+      if (sessionSelection) {
+        sessionSelection.querySelectorAll('.session-box').forEach(b => {
+          const n = parseInt(b.textContent.replace(/\D/g,''), 10);
+          b.classList.toggle('selected', n === i);
         });
-
-        grid.innerHTML = '';
-        for (let i = 1; i <= 14; i++) {
-            const sId = `session_${i}`;
-            const hasComment = savedData[sId] && savedData[sId].trim() !== "";
-
-            const box = document.createElement('div');
-            box.className = `session-box ${hasComment ? 'green' : 'red'}`;
-            box.innerHTML = `<span>${i}</span><span class="icon">${hasComment ? '✓' : '✕'}</span>`;
-
-            box.onclick = () => {
-                openCommentBox(i, sId, savedData[sId] || "");
-            };
-            grid.appendChild(box);
-        }
-    });
+      }
+      // open empty comment box
+      openCommentBox(i, sId, "");
+    };
+    grid.appendChild(box);
+  }
+  // if session selected earlier, open comment box for it
+  if (selectedSessionNum) {
+    openCommentBox(selectedSessionNum, `session_${selectedSessionNum}`, "");
+  }
 }
 
+/* open comment box (same as before) */
 function openCommentBox(num, sId, oldComment) {
-    currentSessionIdx = sId;
-    const box = document.getElementById('commentBox');
-    box.classList.remove('hidden');
-    document.getElementById('selectedSessionTitle').innerText = `Comment for Session ${num}`;
-    document.getElementById('sessionCommentInput').value = oldComment;
-    document.getElementById('sessionCommentInput').focus();
+  const box = $('commentBox');
+  if (!box) return;
+  box.classList.remove('hidden');
+  const title = $('selectedSessionTitle'); if (title) title.innerText = `Comment for Session ${num}`;
+  const input = $('sessionCommentInput'); if (input) input.value = oldComment;
+  if (input) input.focus();
+  selectedSessionId = sId;
 }
 
-// --- SAVE COMMENT ---
-document.getElementById('btnSaveComment').addEventListener('click', async () => {
-    const comment = document.getElementById('sessionCommentInput').value;
-    const btn = document.getElementById('btnSaveComment');
-    btn.innerText = "Saving...";
-    try {
-        const ref = doc(db, "classes", selectedClassId, "students", selectedStudentId, "sessions", currentSessionIdx);
-        await setDoc(ref, { comment, updatedAt: new Date() }, { merge: true });
-        document.getElementById('commentBox').classList.add('hidden');
-    } catch (e) { alert(e.message); } finally { btn.innerText = "Save Comment"; }
-});
-
-document.getElementById('btnCancelComment').addEventListener('click', () => {
-    document.getElementById('commentBox').classList.add('hidden');
-});
-
-// --- NAVIGATION LOGIC ---
-btnNext.addEventListener('click', () => {
-    if (currentStep === 1) {
-        currentStep = 2; // Sang bước nhập liệu
-    } else if (currentStep === 2) {
-        currentStep = 3; // Sang bước chọn HS
-        fetchStudents(); // Load học sinh khi vào bước 3
+/* Save comment: still writes to Firestore under student sessions path (optional) */
+safeAddListener($('btnSaveComment'), 'click', async () => {
+  const input = $('sessionCommentInput');
+  const btn = $('btnSaveComment');
+  if (!input || !btn) return;
+  const comment = input.value;
+  const orig = btn.innerText;
+  btn.innerText = "Saving..."; btn.disabled = true;
+  try {
+    if (!selectedClassId || !selectedStudentId || !selectedSessionId) {
+      alert("Missing class / student / session. Please select again.");
+      return;
     }
-    updateWizardUI();
+    const ref = doc(db, "classes", selectedClassId, "students", selectedStudentId, "sessions", selectedSessionId);
+    await setDoc(ref, { comment, updatedAt: new Date() }, { merge: true });
+    $('commentBox') && $('commentBox').classList.add('hidden');
+    // after saving, we still render static grid (no fetch); if you want to reflect saved comment,
+    // we would need to fetch sessions — you asked no fetching, so we keep grid static.
+    renderStudentSessionGridStatic();
+  } catch (err) {
+    alert(err.message || 'Save failed');
+    console.error(err);
+  } finally {
+    btn.innerText = orig; btn.disabled = false;
+  }
 });
 
-btnPrev.addEventListener('click', () => {
-    if (currentStep === 3) currentStep = 2;
-    else if (currentStep === 2) currentStep = 1;
-    updateWizardUI();
+safeAddListener($('btnCancelComment'), 'click', () => {
+  const box = $('commentBox'); if (box) box.classList.add('hidden');
+});
+
+/* Navigation: 4-step flow */
+safeAddListener(btnNext, 'click', async () => {
+  console.log(`⏭️ Next clicked at step ${currentStep}`);
+  
+  if (currentStep === 1) {
+    if (!selectedClassId) {
+      alert("Vui lòng chọn một lớp trước.");
+      return;
+    }
+    currentStep = 2;
+    renderSessionSelection();
+  } else if (currentStep === 2) {
+    if (!selectedSessionNum) { 
+      alert("Vui lòng chọn một buổi trước khi tiếp tục."); 
+      return; 
+    }
+    currentStep = 3;
+  } else if (currentStep === 3) {
+    currentStep = 4;
+    await fetchStudents();
+  }
+  updateWizardUI();
+});
+
+safeAddListener(btnPrev, 'click', () => {
+  console.log(`⏮️ Previous clicked at step ${currentStep}`);
+  
+  if (currentStep === 4) currentStep = 3;
+  else if (currentStep === 3) currentStep = 2;
+  else if (currentStep === 2) currentStep = 1;
+  updateWizardUI();
 });
 
 function updateWizardUI() {
-    document.querySelectorAll('.step-content').forEach(s => s.classList.add('hidden'));
-    document.getElementById(`step${currentStep}`).classList.remove('hidden');
-
-    document.querySelectorAll('.step-indicator').forEach(ind => {
-        const step = parseInt(ind.dataset.step);
-        if (step <= currentStep) ind.classList.add('active');
-        else ind.classList.remove('active');
-    });
-
-    btnPrev.classList.toggle('hidden', currentStep === 1);
-
-    // Nút Next chỉ hiện ở Step 1 và 2. Ở Step 3 đã có nút Generate riêng.
-    if (currentStep === 3) {
-        btnNext.classList.add('hidden');
-    } else {
-        btnNext.classList.remove('hidden');
-        btnNext.innerText = "Next";
-        // Logic disable nút Next
-        if (currentStep === 1) btnNext.disabled = !selectedClassId;
-        else if (currentStep === 2) btnNext.disabled = false;
+  console.log(`🔄 Updating UI for step ${currentStep}`);
+  
+  // Hide all steps
+  document.querySelectorAll('.step-content').forEach(s => s.classList.add('hidden'));
+  
+  // Show current step
+  const el = $(`step${currentStep}`); 
+  if (el) {
+    el.classList.remove('hidden');
+    console.log(`✅ Showing step${currentStep}`);
+  } else {
+    console.error(`❌ step${currentStep} element not found!`);
+  }
+  
+  // Update step indicators
+  document.querySelectorAll('.step-indicator').forEach(ind => {
+    const step = parseInt(ind.dataset.step, 10);
+    if (step <= currentStep) ind.classList.add('active'); 
+    else ind.classList.remove('active');
+  });
+  
+  // Update navigation buttons
+  if (btnPrev) btnPrev.classList.toggle('hidden', currentStep === 1);
+  
+  if (btnNext) {
+    if (currentStep === 4) { 
+      btnNext.classList.add('hidden'); 
+    } else { 
+      btnNext.classList.remove('hidden'); 
+      btnNext.innerText = "Next";
+      
+      // Enable/disable based on selection
+      if (currentStep === 1) {
+        btnNext.disabled = !selectedClassId;
+      } else if (currentStep === 2) {
+        btnNext.disabled = !selectedSessionNum;
+      } else {
+        btnNext.disabled = false;
+      }
     }
+  }
 }
 
-// --- GENERATE AI ---
-document.getElementById('btnGenerateAI').addEventListener('click', () => {
-    const strengths = document.getElementById('inpStrengths').value;
-    const improvements = document.getElementById('inpImprovements').value;
-
-    if (!selectedStudentId) {
-        alert("Please select a student first!");
-        return;
-    }
-
-    const area = document.getElementById('aiResult');
-    const txt = document.getElementById('aiTextarea');
-
-    area.classList.remove('hidden');
-    txt.value = `Generating feedback for student...\n\nKEY STRENGTHS:\n${strengths || '- (None provided)'}\n\nAREAS TO IMPROVE:\n${improvements || '- (None provided)'}\n\nOVERALL:\nBased on the 14 sessions data, the student has shown consistent progress...`;
-
-    area.scrollIntoView({ behavior: 'smooth' });
+safeAddListener($('btnGenerateAI'), 'click', () => {
+  const strengths = $('inpStrengths') ? $('inpStrengths').value : '';
+  const improvements = $('inpImprovements') ? $('inpImprovements').value : '';
+  if (!selectedStudentId) { alert("Please select a student first!"); return; }
+  const area = $('aiResult'); const txt = $('aiTextarea');
+  area && area.classList.remove('hidden');
+  if (txt) txt.value = `Feedback for ${selectedStudentName} (Session ${selectedSessionNum})\n\nStrengths: ${strengths}\nImprovements: ${improvements}\n\n(Replace with AI result)`;
+  area && area.scrollIntoView({ behavior: 'smooth' });
 });
 
-// --- SAVE TO HISTORY ---
-const btnSaveHistory = document.getElementById('btnSaveToHistory');
-
-if (btnSaveHistory) {
-    btnSaveHistory.addEventListener('click', async () => {
-        console.log("Đã click nút Save History!");
-
-        const feedbackContent = document.getElementById('aiTextarea').value;
-
-        if (!feedbackContent) {
-            alert("Feedback content is empty!");
-            return;
-        }
-        if (!selectedClassId || !selectedStudentId) {
-            alert("Missing Class or Student info. Please select again.");
-            return;
-        }
-
-        const originalText = btnSaveHistory.innerText;
-        btnSaveHistory.innerText = "Saving...";
-        btnSaveHistory.disabled = true;
-
-        try {
-            console.log("Đang gửi dữ liệu lên Firebase...");
-
-            // Lưu vào collection "feedbacks"
-            await addDoc(collection(db, "feedbacks"), {
-                uid: auth.currentUser.uid,
-                classId: selectedClassId,
-                className: selectedClassName || "Unknown Class", // Đã có biến này
-                studentId: selectedStudentId,
-                studentName: selectedStudentName || "Unknown Student", // Đã có biến này
-                content: feedbackContent,
-                createdAt: new Date(),
-                type: "AI Generated"
-            });
-
-            console.log("Lưu thành công!");
-            alert("✅ Saved to History successfully!");
-            window.location.href = "history.html";
-
-        } catch (error) {
-            console.error("Lỗi khi lưu:", error);
-            alert("Error saving: " + error.message);
-            btnSaveHistory.innerText = originalText;
-            btnSaveHistory.disabled = false;
-        }
+safeAddListener($('btnSaveToHistory'), 'click', async () => {
+  const txt = $('aiTextarea'); if (!txt || !txt.value) { alert("Feedback empty"); return; }
+  if (!selectedClassId || !selectedStudentId) { alert("Missing class or student"); return; }
+  const btn = $('btnSaveToHistory'); const orig = btn.innerText; btn.innerText = 'Saving...'; btn.disabled = true;
+  try {
+    await addDoc(collection(db, "feedbacks"), {
+      uid: auth.currentUser.uid,
+      classId: selectedClassId,
+      className: selectedClassName || "Unknown",
+      studentId: selectedStudentId,
+      studentName: selectedStudentName || "Unknown",
+      content: txt.value,
+      session: selectedSessionId || null,
+      sessionNumber: selectedSessionNum || null,
+      createdAt: new Date(),
+      type: "AI Generated"
     });
-} else {
-    console.error("LỖI: Không tìm thấy nút có id='btnSaveToHistory' trong HTML!");
-}
-const strengthInput = document.getElementById('inpStrengths').value;
-const improvementInput = document.getElementById('inpImprovements').value;
+    alert('Saved to history');
+    window.location.href = 'history.html';
+  } catch (err) {
+    alert(err.message || 'Save failed'); console.error(err); btn.innerText = orig; btn.disabled = false;
+  }
+});
 
-// Lưu vào collection "feedbacks"
-await addDoc(collection(db, "feedbacks"), {
-    uid: auth.currentUser.uid,
-    classId: selectedClassId,
-    className: selectedClassName || "Unknown Class",
-    studentId: selectedStudentId,
-    studentName: selectedStudentName || "Unknown Student",
+/* Initialize on page load */
+document.addEventListener('DOMContentLoaded', () => {
+  console.log('🚀 Page loaded - initializing...');
+  
+  currentStep = 1;
+  
+  // Hide all steps
+  document.querySelectorAll('.step-content').forEach(s => s.classList.add('hidden'));
+  
+  // Show step 1
+  const s1 = $('step1'); 
+  if (s1) {
+    s1.classList.remove('hidden');
+    console.log('✅ Step 1 visible');
+  }
+  
+  // Reset step indicators
+  document.querySelectorAll('.step-indicator').forEach(ind => ind.classList.remove('active'));
+  const first = document.querySelector('.step-indicator[data-step="1"]'); 
+  if (first) first.classList.add('active');
 
-    // Dữ liệu hiển thị chi tiết
-    content: feedbackContent,       // Nội dung AI tạo
-    strengths: strengthInput,       // <--- LƯU THÊM CÁI NÀY
-    improvements: improvementInput, // <--- LƯU THÊM CÁI NÀY
-
-    createdAt: new Date(),
-    type: "AI Generated"
+  // Pre-render session boxes (they will be hidden until step 2)
+  renderSessionSelection();
+  updateWizardUI();
+  
+  console.log('✅ Initialization complete');
 });

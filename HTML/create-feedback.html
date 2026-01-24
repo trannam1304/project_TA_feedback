@@ -1,137 +1,234 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Create Feedback - Fixed</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0"
+    />
+    <link rel="stylesheet" href="../CSS/style.css" />
+    <link rel="stylesheet" href="../CSS/dashboard.css" />
+    <link rel="stylesheet" href="../CSS/create-feedback.css" />
+    
+    <style>
+      /* Ensure session boxes are visible */
+      .session-selection-grid {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)) !important;
+        gap: 15px !important;
+        margin: 20px 0 !important;
+        padding: 10px !important;
+      }
+      
+      .session-box {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 20px !important;
+        background: white !important;
+        border: 2px solid #e5e7eb !important;
+        border-radius: 8px !important;
+        cursor: pointer !important;
+        transition: all 0.2s !important;
+        font-weight: 600 !important;
+        min-height: 80px !important;
+      }
+      
+      .session-box:hover {
+        border-color: #8B5CF6 !important;
+        background: #f5f3ff !important;
+        transform: translateY(-2px) !important;
+      }
+      
+      .session-box.selected {
+        background: linear-gradient(135deg, #8B5CF6 0%, #6366F1 100%) !important;
+        color: white !important;
+        border-color: #8B5CF6 !important;
+      }
+      
+      .session-box span {
+        font-size: 16px !important;
+      }
+      
+      /* Make sure step content is properly hidden/shown */
+      .step-content {
+        display: none;
+      }
+      
+      .step-content:not(.hidden) {
+        display: block !important;
+      }
+      
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
 
-<head>
-    <meta charset="UTF-8">
-    <title>Create Feedback</title>
-    <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
-    <link rel="stylesheet" href="../CSS/style.css">
-    <link rel="stylesheet" href="../CSS/dashboard.css">
-    <link rel="stylesheet" href="../CSS/create-feedback.css">
-</head>
-
-<body>
+  <body>
     <div class="app-container">
-        <aside class="sidebar">
-            <div class="logo">
-                <div class="logo-icon-sm">🎓</div>
-                <div class="logo-text">
-                    MindX <br><span>Mentor Feedback</span>
-                </div>
+      <aside class="sidebar">
+        <div class="logo">
+          <div class="logo-icon-sm">🎓</div>
+          <div class="logo-text">MindX <br /><span>Mentor Feedback</span></div>
+        </div>
+
+        <nav>
+          <a href="dashboards.html" class="nav-item">Dashboard</a>
+          <a href="classes.html" class="nav-item">Classes</a>
+          <a href="create-feedback.html" class="nav-item active"
+            >Create Feedback</a
+          >
+          <a href="history.html" class="nav-item">History</a>
+        </nav>
+
+        <div class="user-profile">
+          <button id="btnLogout" class="btn-logout">Logout</button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <div class="page-header">
+          <h1>Create Feedback</h1>
+          <p>Follow the steps to generate personalized feedback</p>
+        </div>
+
+        <!-- Wizard with 4 steps -->
+        <div class="wizard-progress">
+          <div class="step-indicator active" data-step="1">1</div>
+          <div class="line"></div>
+          <div class="step-indicator" data-step="2">2</div>
+          <div class="line"></div>
+          <div class="step-indicator" data-step="3">3</div>
+          <div class="line"></div>
+          <div class="step-indicator" data-step="4">4</div>
+        </div>
+
+        <div class="wizard-container">
+          <!-- STEP 1: Select Class -->
+          <div id="step1" class="step-content active">
+            <h3>Step 1: Select Class</h3>
+            <div id="classList" class="grid-selection">
+              <p>Loading classes...</p>
+            </div>
+          </div>
+
+          <!-- STEP 2: Select Session -->
+          <div id="step2" class="step-content hidden">
+            <h3>Step 2: Chọn buổi (Select Session)</h3>
+            <p class="step-desc">Chọn buổi (1–14) để thêm nhận xét cho buổi đó.</p>
+
+            <div id="sessionSelection" class="session-selection-grid">
+              <!-- Session boxes will be rendered here by JavaScript -->
+            </div>
+          </div>
+
+          <!-- STEP 3: Define Feedback Criteria -->
+          <div id="step3" class="step-content hidden">
+            <h3>Step 3: Define Feedback Criteria</h3>
+            <p class="step-desc">Nhập strengths / improvements (sẽ dùng để tạo feedback tổng hợp).</p>
+
+            <div class="ai-form">
+              <div class="form-group">
+                <label>Strengths (Points to praise)</label>
+                <input
+                  type="text"
+                  id="inpStrengths"
+                  placeholder="e.g. Good logic, enthusiastic, fast learner..."
+                />
+              </div>
+              <div class="form-group">
+                <label>Improvements (Points to improve)</label>
+                <input
+                  type="text"
+                  id="inpImprovements"
+                  placeholder="e.g. Needs to fix indentation, focus on CSS..."
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 4: Select Student & Review -->
+          <div id="step4" class="step-content hidden">
+            <h3>Step 4: Select Student & Review</h3>
+
+            <div id="studentList" class="grid-selection student-grid">
+              <p>Select a student to continue...</p>
             </div>
 
-            <nav>
-                <a href="dashboards.html" class="nav-item">Dashboard</a>
-                <a href="classes.html" class="nav-item">Classes</a>
-                <a href="create-feedback.html" class="nav-item active">Create Feedback</a>
-                <a href="history.html" class="nav-item ">History</a>
-            </nav>
+            <div id="sessionWrapper" class="session-container hidden">
+              <div class="session-header">
+                <h4>Course Sessions (14 sessions)</h4>
+                <span
+                  class="student-name-label"
+                  id="selectedStudentLabel"
+                ></span>
+              </div>
 
-            <div class="user-profile">
-                <button id="btnLogout" class="btn-logout">Logout</button>
-            </div>
-        </aside>
+              <div id="sessionGrid" class="session-grid"></div>
 
-        <main class="main-content">
-            <div class="page-header">
-                <h1>Create Feedback</h1>
-                <p>Follow the steps to generate personalized feedback</p>
-            </div>
-
-            <div class="wizard-progress">
-                <div class="step-indicator active" data-step="1">1</div>
-                <div class="line"></div>
-                <div class="step-indicator" data-step="2">2</div>
-                <div class="line"></div>
-                <div class="step-indicator" data-step="3">3</div>
-            </div>
-
-            <div class="wizard-container">
-
-                <div id="step1" class="step-content active">
-                    <h3>Step 1: Select Class</h3>
-                    <div id="classList" class="grid-selection">
-                        <p>Loading classes...</p>
-                    </div>
+              <div id="commentBox" class="comment-section hidden">
+                <h5 id="selectedSessionTitle">Session Comment</h5>
+                <textarea
+                  id="sessionCommentInput"
+                  placeholder="Enter remark for this session..."
+                ></textarea>
+                <div class="comment-actions">
+                  <button
+                    type="button"
+                    id="btnCancelComment"
+                    class="btn-secondary"
+                  >
+                    Cancel
+                  </button>
+                  <button type="button" id="btnSaveComment" class="btn-primary">
+                    Save Comment
+                  </button>
                 </div>
+              </div>
 
-                <div id="step2" class="step-content hidden">
-                    <h3>Step 2: Define Feedback Criteria</h3>
-                    <p class="step-desc">Enter general strengths and improvements to apply.</p>
+              <div class="status-legend">
+                <span class="legend-item"
+                  ><span class="dot green"></span> Has Comment</span
+                >
+                <span class="legend-item"
+                  ><span class="dot red"></span> No Comment</span
+                >
+              </div>
 
-                    <div class="ai-form">
-                        <div class="form-group">
-                            <label>Strengths (Points to praise)</label>
-                            <input type="text" id="inpStrengths"
-                                placeholder="e.g. Good logic, enthusiastic, fast learner...">
-                        </div>
-                        <div class="form-group">
-                            <label>Improvements (Points to improve)</label>
-                            <input type="text" id="inpImprovements"
-                                placeholder="e.g. Needs to fix indentation, focus on CSS...">
-                        </div>
-                    </div>
-                </div>
+              <hr class="divider" />
 
-                <div id="step3" class="step-content hidden">
-                    <h3>Step 3: Select Student & Review</h3>
+              <div class="final-actions">
+                <button id="btnGenerateAI" class="btn-gradient">
+                  ✨ Generate Final Feedback
+                </button>
+              </div>
+              <div id="aiResult" class="ai-output hidden">
+                <label>AI Generated Feedback:</label>
+                <textarea id="aiTextarea" rows="8"></textarea>
 
-                    <div id="studentList" class="grid-selection student-grid">
-                        <p>Select a student to continue...</p>
-                    </div>
-
-                    <div id="sessionWrapper" class="session-container hidden">
-                        <div class="session-header">
-                            <h4>Course Sessions (14 sessions)</h4>
-                            <span class="student-name-label" id="selectedStudentLabel"></span>
-                        </div>
-
-                        <div id="sessionGrid" class="session-grid"></div>
-
-                        <div id="commentBox" class="comment-section hidden">
-                            <h5 id="selectedSessionTitle">Session Comment</h5>
-                            <textarea id="sessionCommentInput"
-                                placeholder="Enter remark for this session..."></textarea>
-                            <div class="comment-actions">
-                                <button type="button" id="btnCancelComment" class="btn-secondary">Cancel</button>
-                                <button type="button" id="btnSaveComment" class="btn-primary">Save Comment</button>
-                            </div>
-                        </div>
-
-                        <div class="status-legend">
-                            <span class="legend-item"><span class="dot green"></span> Has Comment</span>
-                            <span class="legend-item"><span class="dot red"></span> No Comment</span>
-                        </div>
-
-                        <hr class="divider">
-
-                        <div class="final-actions">
-                            <button id="btnGenerateAI" class="btn-gradient">
-                                ✨ Generate Final Feedback
-                            </button>
-                        </div>
-                        <div id="aiResult" class="ai-output hidden">
-                            <label>AI Generated Feedback:</label>
-                            <textarea id="aiTextarea" rows="8"></textarea>
-
-                            <button id="btnSaveToHistory" class="btn-primary" style="margin-top:10px; width:100%">
-                                Save to History
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="wizard-footer">
-                    <button id="btnPrev" class="btn-nav hidden">Previous</button>
-                    <button id="btnNext" class="btn-nav btn-next" disabled>Next</button>
-                </div>
+                <button
+                  id="btnSaveToHistory"
+                  class="btn-primary"
+                  style="margin-top: 10px; width: 100%"
+                >
+                  Save to History
+                </button>
+              </div>
             </div>
-        </main>
+          </div>
+
+          <!-- Wizard footer -->
+          <div class="wizard-footer">
+            <button id="btnPrev" class="btn-nav hidden">Previous</button>
+            <button id="btnNext" class="btn-nav btn-next" disabled>Next</button>
+          </div>
+        </div>
+      </main>
     </div>
 
     <script type="module" src="../JS/create-feedback.js"></script>
     <script type="module" src="../JS/user-profile.js"></script>
-</body>
-
+  </body>
 </html>
