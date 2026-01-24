@@ -1,286 +1,226 @@
-/* Import font */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+/* =================================================================
+   CLASS DETAILS PAGE - Student List, Back Link, Header Card
+   ================================================================= */
 
-body {
-    background-color: #F9FAFB;
-}
-
-/* Link quay lại */
+/* ============ Back Link ============ */
 .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 24px;
-    color: #4B5563;
-    text-decoration: none;
-    font-size: 14px;
-    font-weight: 500;
-    transition: color 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-xl);
+  color: var(--gray-600);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: var(--transition-fast);
 }
 
 .back-link:hover {
-    color: #7C3AED;
+  color: var(--primary);
 }
 
-/* Header Card */
+.back-link svg {
+  transition: var(--transition-fast);
+}
+
+.back-link:hover svg {
+  transform: translateX(-3px);
+}
+
+/* ============ Class Header Card ============ */
 .class-header-card {
-    background: white;
-    padding: 32px;
-    border-radius: 16px;
-    border: 1px solid #E5E7EB;
-    margin-bottom: 30px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  background: white;
+  padding: var(--space-2xl);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--gray-200);
+  margin-bottom: 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.class-info {
+  flex: 1;
 }
 
 .class-title h1 {
-    margin: 0 0 12px 0;
-    font-size: 28px;
-    color: #111827;
+  margin: 0 0 var(--space-md) 0;
+  font-size: 28px;
+  color: var(--gray-900);
 }
 
 .class-meta {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
-.badge {
-    padding: 6px 16px;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.badge-beginner {
-    background: #DBEAFE;
-    color: #1E40AF;
-}
-
-.badge-intermediate {
-    background: #D1FAE5;
-    color: #065F46;
-}
-
-.badge-advanced {
-    background: #EDE9FE;
-    color: #5B21B6;
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  flex-wrap: wrap;
 }
 
 .schedule-text {
-    color: #6B7280;
-    font-size: 15px;
+  color: var(--gray-500);
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
 }
 
-/* Nút Add Student */
-.btn-primary {
-    background: #4F46E5;
-    color: white;
-    border: none;
-    padding: 12px 24px;
-    border-radius: 8px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.btn-primary:hover {
-    background: #4338CA;
-}
-
-/* Bảng danh sách */
+/* ============ Student List Container ============ */
 .student-list-container {
-    background: white;
-    border: 1px solid #E5E7EB;
-    border-radius: 16px;
-    overflow: hidden;
+  background: white;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
 
 .list-header {
-    display: grid;
-    grid-template-columns: 3fr 4fr 1fr;
-    padding: 16px 32px;
-    background: #F9FAFB;
-    border-bottom: 1px solid #E5E7EB;
-    font-size: 13px;
-    font-weight: 600;
-    color: #6B7280;
-    text-transform: uppercase;
+  display: grid;
+  grid-template-columns: 3fr 4fr 1fr;
+  padding: var(--space-lg) var(--space-2xl);
+  background: var(--gray-50);
+  border-bottom: 1px solid var(--gray-200);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
+.list-body {
+  min-height: 200px;
+}
+
+/* ============ Student Row ============ */
 .student-row {
-    display: grid;
-    grid-template-columns: 3fr 4fr 1fr;
-    padding: 20px 32px;
-    border-bottom: 1px solid #F3F4F6;
-    align-items: center;
-    transition: background 0.1s;
+  display: grid;
+  grid-template-columns: 3fr 4fr 1fr;
+  padding: 20px var(--space-2xl);
+  border-bottom: 1px solid var(--gray-100);
+  align-items: center;
+  transition: var(--transition-fast);
 }
 
 .student-row:hover {
-    background: #FAFAFA;
+  background: var(--gray-50);
 }
 
 .student-row:last-child {
-    border-bottom: none;
+  border-bottom: none;
 }
 
-/* Avatar & Info */
+/* Student Info with Avatar */
 .student-info {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
-.avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 600;
-    font-size: 16px;
-}
-
-.bg-purple {
-    background-color: #7C3AED;
-}
-
-.bg-blue {
-    background-color: #3B82F6;
-}
-
-.bg-pink {
-    background-color: #EC4899;
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
 }
 
 .student-name {
-    font-weight: 600;
-    color: #111827;
+  font-weight: 600;
+  color: var(--gray-900);
+  font-size: 15px;
 }
 
 .student-note {
-    color: #4B5563;
-    font-size: 14px;
+  color: var(--gray-600);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 /* Action Buttons */
 .action-buttons {
-    display: flex;
-    justify-content: flex-end;
-    gap: 12px;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-md);
 }
 
-.icon-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #9CA3AF;
+/* ============ Student Grid (Alternative Layout) ============ */
+.student-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: var(--space-lg);
 }
 
-.icon-btn:hover {
-    color: #6D28D9;
-}
-
-.icon-btn.delete:hover {
-    color: #EF4444;
-}
-
-/* --- MODAL STYLES --- */
-.hidden {
-    display: none !important;
-}
-
-.modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(2px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-}
-
-.modal-box {
-    background: white;
-    width: 500px;
-    padding: 32px;
-    border-radius: 16px;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-}
-
-.modal-box h2 {
-    margin: 0 0 24px 0;
-    font-size: 24px;
-    color: #111827;
-}
-
+/* ============ Form Group Variant ============ */
 .form-group {
-    margin-bottom: 20px;
+  margin-bottom: 20px;
 }
 
 .form-group label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: 500;
-    color: #374151;
+  display: block;
+  margin-bottom: var(--space-sm);
+  font-weight: 500;
+  color: var(--gray-700);
+  font-size: 14px;
 }
 
 .form-group input,
 .form-group textarea {
-    width: 100%;
-    padding: 12px;
-    border: 1px solid #D1D5DB;
-    border-radius: 8px;
-    font-size: 15px;
-    outline: none;
-    box-sizing: border-box;
-    font-family: inherit;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  outline: none;
+  box-sizing: border-box;
+  font-family: inherit;
+  transition: var(--transition-base);
 }
 
 .form-group input:focus,
 .form-group textarea:focus {
-    border-color: #8B5CF6;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
 }
 
-.modal-footer {
+.form-group textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+/* ============ Responsive ============ */
+@media (max-width: 768px) {
+  .class-header-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-lg);
+  }
+  
+  .list-header,
+  .student-row {
+    grid-template-columns: 2fr 3fr auto;
+    padding: var(--space-lg);
+  }
+  
+  .student-info {
+    gap: var(--space-md);
+  }
+}
+
+@media (max-width: 640px) {
+  .list-header {
+    display: none;
+  }
+  
+  .student-row {
     display: flex;
-    gap: 12px;
-    margin-top: 32px;
-}
-
-.btn-cancel {
-    flex: 1;
-    padding: 12px;
-    background: white;
-    border: 1px solid #D1D5DB;
-    border-radius: 8px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.btn-submit {
-    flex: 1;
-    padding: 12px;
-    border: none;
-    border-radius: 8px;
-    background: linear-gradient(to right, #8B5CF6, #7C3AED);
-    color: white;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.btn-submit:hover {
-    opacity: 0.9;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+  }
+  
+  .student-info {
+    width: 100%;
+  }
+  
+  .student-note {
+    width: 100%;
+  }
+  
+  .action-buttons {
+    width: 100%;
+    justify-content: flex-start;
+  }
 }

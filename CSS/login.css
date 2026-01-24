@@ -1,115 +1,166 @@
- /* Import font chung nếu cần */
- body {
-     margin: 0;
-     padding: 0;
-     font-family: 'Inter', sans-serif;
-     background-color: #F9FAFB;
-     /* Màu nền xám rất nhạt */
-     height: 100vh;
-     display: flex;
-     justify-content: center;
-     align-items: center;
- }
+/* =================================================================
+   AUTHENTICATION PAGES - Login & Register
+   ================================================================= */
 
- .login-card {
-     background: white;
-     width: 100%;
-     max-width: 400px;
-     /* Độ rộng tối đa của thẻ */
-     padding: 40px;
-     border-radius: 12px;
-     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-     /* Hiệu ứng đổ bóng mờ */
-     text-align: center;
- }
+/* ============ Page Wrapper ============ */
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', sans-serif;
+  background-color: var(--gray-50);
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
 
- .logo-icon {
-     display: flex;
-     justify-content: center;
-     margin-bottom: 20px;
- }
+.login-wrapper {
+  width: 100%;
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
 
- h2 {
-     margin: 0 0 8px 0;
-     color: #111827;
-     font-size: 24px;
-     font-weight: 700;
- }
+/* ============ Login Card ============ */
+.login-card {
+  background: white;
+  width: 100%;
+  max-width: 420px;
+  padding: var(--space-3xl);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
 
- .subtitle {
-     margin: 0 0 32px 0;
-     color: #6B7280;
-     font-size: 14px;
- }
+/* Logo Section */
+.logo-icon {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
 
- .input-group {
-     margin-bottom: 20px;
-     text-align: left;
- }
+.logo-icon img.custom-logo {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+}
 
- .input-group label {
-     display: block;
-     margin-bottom: 6px;
-     font-size: 13px;
-     font-weight: 500;
-     color: #374151;
- }
+.logo-icon svg {
+  width: 60px;
+  height: 60px;
+}
 
- .input-group input {
-     width: 100%;
-     padding: 10px 12px;
-     border: 1px solid #D1D5DB;
-     border-radius: 6px;
-     font-size: 14px;
-     box-sizing: border-box;
-     /* Quan trọng để padding không làm vỡ khung */
-     transition: border-color 0.2s;
- }
+/* Headings */
+h2 {
+  margin: 0 0 var(--space-sm) 0;
+  color: var(--gray-900);
+  font-size: 28px;
+  font-weight: 700;
+}
 
- .input-group input:focus {
-     outline: none;
-     border-color: #8B5CF6;
-     /* Màu tím khi click vào */
-     box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
- }
+.subtitle {
+  margin: 0 0 var(--space-2xl) 0;
+  color: var(--gray-500);
+  font-size: 15px;
+}
 
- .btn-login {
-     width: 100%;
-     padding: 12px;
-     background: linear-gradient(90deg, #7C3AED 0%, #6D28D9 100%);
-     /* Màu tím gradient */
-     color: white;
-     border: none;
-     border-radius: 6px;
-     font-weight: 600;
-     font-size: 14px;
-     cursor: pointer;
-     transition: opacity 0.2s;
- }
+/* ============ Form Elements ============ */
+form {
+  text-align: left;
+}
 
- .btn-login:hover {
-     opacity: 0.9;
- }
+.input-group {
+  margin-bottom: 20px;
+}
 
- .footer-text {
-     margin-top: 24px;
-     font-size: 14px;
-     color: #6B7280;
- }
+.input-group label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray-700);
+}
 
- .footer-text a {
-     color: #7C3AED;
-     text-decoration: none;
-     font-weight: 500;
- }
+.input-group input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  box-sizing: border-box;
+  transition: var(--transition-base);
+  font-family: inherit;
+}
 
- .logo-icon img.custom-logo {
-     width: 40px;
-     /* Chiều rộng bằng logo cũ */
-     height: 40px;
-     /* Chiều cao bằng logo cũ */
-     object-fit: contain;
-     /* Giúp ảnh không bị méo nếu tỉ lệ không vuông */
-     border-radius: 8px;
-     /* Bo góc nhẹ cho đẹp (tùy chọn) */
- }
+.input-group input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+}
+
+.input-group input::placeholder {
+  color: var(--gray-400);
+}
+
+/* ============ Submit Button ============ */
+.btn-login {
+  width: 100%;
+  padding: 13px;
+  background: linear-gradient(90deg, var(--primary) 0%, var(--primary-dark) 100%);
+  color: white;
+  border: none;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  transition: var(--transition-base);
+  margin-top: var(--space-sm);
+}
+
+.btn-login:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+}
+
+.btn-login:active {
+  transform: translateY(0);
+}
+
+/* ============ Footer Text ============ */
+.footer-text {
+  margin-top: var(--space-xl);
+  font-size: 14px;
+  color: var(--gray-500);
+  text-align: center;
+}
+
+.footer-text a {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 600;
+  transition: var(--transition-fast);
+}
+
+.footer-text a:hover {
+  text-decoration: underline;
+}
+
+/* ============ Responsive ============ */
+@media (max-width: 480px) {
+  .login-card {
+    padding: var(--space-xl);
+  }
+  
+  h2 {
+    font-size: 24px;
+  }
+  
+  .logo-icon img.custom-logo,
+  .logo-icon svg {
+    width: 50px;
+    height: 50px;
+  }
+}

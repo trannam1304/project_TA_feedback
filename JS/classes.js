@@ -222,9 +222,9 @@ function updatePreview() {
     }
 }
 
-// ===== MỞ MODAL THÊM MỚI =====
+
 openAddModalBtn.addEventListener('click', () => {
-    // Kiểm tra xem đã có cơ sở chưa
+
     if (branchsesData.length === 0) {
         const userConfirm = confirm(
             "⚠️ Bạn chưa có cơ sở nào!\n\n" +

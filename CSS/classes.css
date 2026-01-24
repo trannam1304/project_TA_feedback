@@ -1,202 +1,204 @@
-/* Header riêng của trang Class */
-.page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 30px;
-}
+/* =================================================================
+   CLASSES PAGE - Class Cards, Branch Cards, Forms
+   ================================================================= */
 
-.page-header h1 {
-    margin: 0;
-    font-size: 24px;
-    color: #111827;
-}
-
-.subtitle {
-    color: #6B7280;
-    margin: 4px 0 0 0;
-    font-size: 14px;
-}
-
-/* Nút bấm tím */
-.btn-primary {
-    background: #7C3AED;
-    color: white;
-    border: none;
-    padding: 10px 20px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 500;
-}
-
-.btn-primary:hover {
-    background: #6D28D9;
-}
-
-/* Grid hiển thị Cards */
+/* ============ Class Grid ============ */
 .class-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    /* Tự động chia cột */
-    gap: 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-xl);
 }
 
-/* Style cho từng Card lớp học */
+/* ============ Class Card ============ */
 .class-card {
-    background: white;
-    border: 1px solid #E5E7EB;
-    border-radius: 12px;
-    padding: 24px;
-    position: relative;
-    transition: 0.2s;
+  background: white;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  position: relative;
+  transition: var(--transition-base);
+  cursor: pointer;
 }
 
 .class-card:hover {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-    border-color: #7C3AED;
+  box-shadow: var(--shadow-md);
+  border-color: var(--primary);
+  transform: translateY(-2px);
 }
 
-/* Icon box màu tím trong card */
 .card-icon {
-    width: 40px;
-    height: 40px;
-    background: #7C3AED;
-    color: white;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 16px;
-}
-
-/* Các nút Edit/Delete góc trên phải */
-.card-actions {
-    position: absolute;
-    top: 24px;
-    right: 24px;
-    display: flex;
-    gap: 10px;
-}
-
-.action-btn {
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    color: #9CA3AF;
-}
-
-.action-btn:hover {
-    color: #7C3AED;
-}
-
-.action-btn.delete:hover {
-    color: #EF4444;
+  width: 40px;
+  height: 40px;
+  background: var(--primary);
+  color: white;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-lg);
+  font-size: 20px;
 }
 
 .card-title {
-    font-size: 16px;
-    font-weight: 600;
-    color: #111827;
-    margin: 0 0 8px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--gray-900);
+  margin: 0 0 var(--space-sm) 0;
 }
 
-/* Badge Level (Beginner/Advanced...) */
+.card-actions {
+  position: absolute;
+  top: var(--space-xl);
+  right: var(--space-xl);
+  display: flex;
+  gap: 10px;
+}
+
+.action-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--gray-400);
+  padding: 4px;
+  transition: var(--transition-fast);
+}
+
+.action-btn:hover {
+  color: var(--primary);
+}
+
+.action-btn.delete:hover {
+  color: var(--red);
+}
+
+/* Level Badge */
 .level-badge {
-    display: inline-block;
-    padding: 4px 12px;
-    border-radius: 100px;
-    font-size: 12px;
-    font-weight: 500;
-    margin-bottom: 16px;
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: var(--space-lg);
 }
 
 .level-beginner {
-    background: #EFF6FF;
-    color: #3B82F6;
+  background: var(--blue-light);
+  color: var(--blue);
 }
 
 .level-intermediate {
-    background: #ECFDF5;
-    color: #10B981;
+  background: var(--green-light);
+  color: var(--green);
 }
 
 .level-advanced {
-    background: #F5F3FF;
-    color: #8B5CF6;
+  background: var(--primary-lighter);
+  color: var(--primary);
 }
 
 .card-schedule {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: #6B7280;
-    font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--gray-500);
+  font-size: 13px;
 }
 
-/* --- MODAL STYLES --- */
-.modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.5);
-    /* Nền tối mờ */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
+/* ============ Branch Cards ============ */
+.branchs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-xl);
 }
 
-.hidden {
-    display: none;
+.branchs-card {
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  transition: var(--transition-slow);
 }
 
-.modal-box {
-    background: white;
-    width: 400px;
-    padding: 30px;
-    border-radius: 16px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+.branchs-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
 }
 
-.modal-box h2 {
-    margin-top: 0;
-    font-size: 20px;
+.branchs-code {
+  display: inline-block;
+  background: linear-gradient(135deg, var(--primary-light) 0%, #6366F1 100%);
+  color: white;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  font-weight: 700;
+  font-size: 24px;
+  margin-bottom: var(--space-md);
 }
 
-.input-group {
-    margin-bottom: 20px;
+.branchs-info {
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--gray-200);
 }
 
-.input-group label {
-    display: block;
-    margin-bottom: 8px;
-    font-size: 14px;
-    font-weight: 500;
+.branchs-info-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+  color: var(--gray-500);
+  font-size: 14px;
 }
 
-.input-group input,
-.input-group select {
-    width: 100%;
-    padding: 10px;
-    border: 1px solid #D1D5DB;
-    border-radius: 6px;
-    box-sizing: border-box;
-    /* Quan trọng để không vỡ layout */
+.branchs-info-item strong {
+  color: var(--gray-900);
 }
 
-.modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 12px;
-    margin-top: 30px;
+/* ============ Form Specific Styles ============ */
+.input-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-lg);
 }
 
-.btn-secondary {
-    background: white;
-    border: 1px solid #D1D5DB;
-    padding: 10px 20px;
-    border-radius: 8px;
-    cursor: pointer;
+.preview-name {
+  background: var(--gray-50);
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+  margin-top: var(--space-md);
+  border: 1px solid var(--gray-200);
+}
+
+.preview-name strong {
+  display: block;
+  margin-bottom: var(--space-sm);
+  color: var(--gray-700);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.preview-name .full-name {
+  font-size: 16px;
+  color: var(--gray-900);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.preview-name .short-name {
+  font-size: 14px;
+  color: var(--gray-500);
+}
+
+/* ============ Responsive ============ */
+@media (max-width: 768px) {
+  .class-grid,
+  .branchs-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .input-row {
+    grid-template-columns: 1fr;
+  }
 }

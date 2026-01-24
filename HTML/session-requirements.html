@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Session Requirements - MindX Feedback</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../CSS/style.css">
+    <link rel="stylesheet" href="../CSS/dashboard.css">
+    
+    <style>
+        .requirement-form {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .form-section {
+            margin-bottom: 24px;
+        }
+
+        .form-section label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #374151;
+        }
+
+        .form-section select,
+        .form-section input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .form-section select:focus,
+        .form-section input:focus {
+            outline: none;
+            border-color: #8B5CF6;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+        }
+
+        .session-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .session-btn {
+            padding: 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .session-btn:hover {
+            border-color: #8B5CF6;
+            background: #f5f3ff;
+        }
+
+        .session-btn.selected {
+            background: #8B5CF6;
+            color: white;
+            border-color: #8B5CF6;
+        }
+
+        .requirements-list {
+            margin-top: 24px;
+        }
+
+        .requirement-item {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+            align-items: center;
+        }
+
+        .requirement-item input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+        }
+
+        .requirement-item button {
+            padding: 8px 16px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .requirement-item button:hover {
+            background: #dc2626;
+        }
+
+        .btn-add-requirement {
+            width: 100%;
+            padding: 12px;
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 12px;
+        }
+
+        .btn-add-requirement:hover {
+            background: #059669;
+        }
+
+        .btn-save {
+            width: 100%;
+            padding: 16px;
+            background: #8B5CF6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 24px;
+        }
+
+        .btn-save:hover {
+            background: #7C3AED;
+        }
+
+        .btn-save:disabled {
+            background: #d1d5db;
+            cursor: not-allowed;
+        }
+
+        .saved-requirements {
+            max-width: 1200px;
+            margin: 40px auto;
+        }
+
+        .saved-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 16px;
+        }
+
+        .saved-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .saved-card-title {
+            font-weight: 600;
+            color: #1f2937;
+            display: flex;
+            align-items: center;
+        }
+
+        .btn-delete-saved {
+            padding: 6px 12px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-delete-saved:hover {
+            background: #dc2626;
+        }
+
+        .saved-card-requirements {
+            padding-left: 20px;
+        }
+
+        .saved-card-requirements li {
+            margin-bottom: 6px;
+            color: #4b5563;
+        }
+
+        .info-box {
+            background: #f0f9ff;
+            border-left: 4px solid #3b82f6;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+        }
+
+        .info-box p {
+            margin: 0;
+            color: #1e40af;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon-sm">🎓</div>
+                <div class="logo-text">MindX <br><span>Mentor Feedback</span></div>
+            </div>
+            <nav>
+                <a href="dashboards.html" class="nav-item">Dashboard</a>
+                <a href="classes.html" class="nav-item">Classes</a>
+                <a href="create-feedback.html" class="nav-item">Create Feedback</a>
+                <a href="history.html" class="nav-item">History</a>
+                <a href="branchs.html" class="nav-item">Branchs</a>
+                <a href="session-requirements.html" class="nav-item active">Session Requirements</a>
+
+            </nav>
+            <div class="user-profile">
+                <button id="btnLogout" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="page-header">
+                <div>
+                    <h1>Session Requirements</h1>
+                    <p class="subtitle">Quản lý yêu cầu từng buổi học</p>
+                </div>
+            </header>
+
+            <div class="info-box">
+                <p>📌 Tạo yêu cầu cho từng buổi học theo loại lớp và level. Yêu cầu này sẽ được dùng để đánh giá học sinh.</p>
+            </div>
+
+            <div class="requirement-form">
+                <h2>Tạo yêu cầu buổi học</h2>
+
+                <div class="form-section">
+                    <label>Loại lớp</label>
+                    <select id="classType">
+                        <option value="">-- Chọn loại lớp --</option>
+                        <option value="ROB">Robotics (ROB)</option>
+                        <option value="S">Scratch (S)</option>
+                        <option value="G">GameMaker (G)</option>
+                        <option value="PT">App Producer (PT)</option>
+                        <option value="JS">Web (JS)</option>
+                        <option value="CS">Computer Sciences (CS)</option>
+                    </select>
+                </div>
+
+                <div class="form-section">
+                    <label>Level</label>
+                    <select id="classLevel">
+                        <option value="">-- Chọn level --</option>
+                    </select>
+                </div>
+
+                <div class="form-section">
+                    <label>Chọn buổi học (1-14)</label>
+                    <div class="session-grid" id="sessionGrid">
+                        <!-- Sessions will be rendered here -->
+                    </div>
+                </div>
+
+                <div class="form-section" id="requirementsSection" style="display: none;">
+                    <label>Yêu cầu của buổi học</label>
+                    <div class="requirements-list" id="requirementsList">
+                        <!-- Requirements will be added dynamically -->
+                    </div>
+                    <button type="button" class="btn-add-requirement" onclick="addRequirementInput()">+ Thêm yêu cầu</button>
+                </div>
+
+                <button id="btnSave" class="btn-save" disabled>💾 Lưu yêu cầu</button>
+            </div>
+
+            <div class="saved-requirements">
+                <h2>Yêu cầu đã lưu</h2>
+                <div id="savedRequirementsList">
+                    <p style="color: #6b7280;">Đang tải...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script type="module" src="../JS/session-requirements.js"></script>
+    <script type="module" src="../JS/user-profile.js"></script>
+</body>
+</html>
