@@ -1,43 +1,71 @@
+// FILE: JS/classes.js
+// Quản lý classes với cấu trúc mới: Cơ sở + Loại lớp + Level + Ngày + Giờ
+
 import {
-    getFirestore, collection, addDoc, getDocs, doc, deleteDoc, updateDoc, query, where
+    collection, addDoc, getDocs, doc, deleteDoc, updateDoc, query, where
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { auth, db } from "./common/firebase_config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-// DOM Elements
+// ===== CẤU HÌNH LEVELS THEO LOẠI LỚP =====
+const LEVELS_BY_TYPE = {
+    'ROB': ['PREB', 'PREA', 'PREI', 'ARMB', 'ARMA', 'ARMI'],
+    'S': ['Beginner', 'Advanced', 'Intensive'],
+    'G': ['Beginner', 'Advanced', 'Intensive'],
+    'PT': ['Beginner', 'Advanced', 'Intensive'],
+    'JS': ['Beginner', 'Advanced', 'Intensive'],
+    'CS': ['Beginner', 'Advanced', 'Intensive']
+};
+
+const CLASS_TYPE_NAMES = {
+    'ROB': 'Robotics',
+    'S': 'Scratch',
+    'G': 'GameMaker',
+    'PT': 'App Producer',
+    'JS': 'Web',
+    'CS': 'Computer Sciences'
+};
+
+// ===== DOM ELEMENTS =====
 const classList = document.getElementById('classList');
 const modal = document.getElementById('classModal');
 const classForm = document.getElementById('classForm');
 const openAddModalBtn = document.getElementById('openAddModalBtn');
 const closeModalBtn = document.getElementById('closeModalBtn');
+const classTypeSelect = document.getElementById('classType');
+const classLevelSelect = document.getElementById('classLevel');
+const classCampusSelect = document.getElementById('classCampus');
+const classStartDateInput = document.getElementById('classStartDate');
+const classTimeInput = document.getElementById('classTime');
 
-// Kiểm tra đăng nhập
+let isEditing = false;
+
+// ===== AUTH CHECK =====
 onAuthStateChanged(auth, (user) => {
     if (user) {
-        loadClasses(user.uid); // Chỉ tải lớp học của user này
+        loadClasses(user.uid);
     } else {
         window.location.href = "login.html";
     }
 });
 
-// --- 1. CHỨC NĂNG LOAD DỮ LIỆU ---
+// ===== LOAD CLASSES FROM FIREBASE =====
 async function loadClasses(userId) {
     classList.innerHTML = '<p>Loading...</p>';
     try {
-        // Query: Chỉ lấy classes có uid trùng với user đang đăng nhập
         const q = query(collection(db, "classes"), where("uid", "==", userId));
         const querySnapshot = await getDocs(q);
 
-        classList.innerHTML = ''; // Xóa chữ loading
+        classList.innerHTML = '';
 
         if (querySnapshot.empty) {
             classList.innerHTML = '<p>No classes found. Add one!</p>';
             return;
         }
 
-        querySnapshot.forEach((doc) => {
-            const data = doc.data();
-            renderClassCard(doc.id, data);
+        querySnapshot.forEach((docSnap) => {
+            const data = docSnap.data();
+            renderClassCard(docSnap.id, data);
         });
 
     } catch (error) {
@@ -46,19 +74,27 @@ async function loadClasses(userId) {
     }
 }
 
-// Hàm vẽ HTML cho từng thẻ Class
+// ===== RENDER CLASS CARD =====
 function renderClassCard(id, data) {
-    // Xác định màu badge
+    // Xác định màu badge dựa trên level
     let badgeColor = 'level-beginner';
-    if (data.level === 'Intermediate') badgeColor = 'level-intermediate';
-    if (data.level === 'Advanced') badgeColor = 'level-advanced';
+    
+    if (data.level) {
+        if (data.level.includes('Advanced') || 
+            data.level.includes('ARMA') || 
+            data.level.includes('PREA')) {
+            badgeColor = 'level-advanced';
+        } else if (data.level.includes('Intensive') || 
+                   data.level.includes('ARMI') || 
+                   data.level.includes('PREI')) {
+            badgeColor = 'level-intensive';
+        }
+    }
 
-    // 1. Thêm onclick vào thẻ div bao ngoài (class-card)
-    // 2. Thêm event.stopPropagation() vào các nút Edit/Delete để tránh bị click nhầm
     const html = `
         <div class="class-card" onclick="window.location.href='class-details.html?id=${id}'" style="cursor: pointer;">
             <div class="card-actions">
-                <button class="action-btn" onclick="event.stopPropagation(); openEditModal('${id}', '${data.name}', '${data.level}', '${data.schedule}')">
+                <button class="action-btn" onclick="event.stopPropagation(); openEditModal('${id}')">
                     ✏️
                 </button>
                 <button class="action-btn delete" onclick="event.stopPropagation(); deleteClass('${id}')">
@@ -67,108 +103,209 @@ function renderClassCard(id, data) {
             </div>
             
             <div class="card-icon">👥</div>
-            <h3 class="card-title">${data.name}</h3>
-            <span class="level-badge ${badgeColor}">${data.level}</span>
+            <h3 class="card-title">${data.shortName || data.name || 'Unnamed'}</h3>
+            <div class="card-subtitle">${data.fullName || ''}</div>
+            <span class="level-badge ${badgeColor}">${data.level || ''}</span>
             <div class="card-schedule">
-                📅 ${data.schedule}
+                📅 ${data.schedule || ''}
             </div>
         </div>
     `;
 
-    // Chèn vào HTML
-    document.getElementById('classList').insertAdjacentHTML('beforeend', html);
+    classList.insertAdjacentHTML('beforeend', html);
 }
 
-// --- 2. XỬ LÝ MODAL (MỞ/ĐÓNG) ---
-// Biến toàn cục để biết đang Add hay Edit
-let isEditing = false;
+// ===== UPDATE LEVEL OPTIONS KHI CHỌN LOẠI LỚP =====
+classTypeSelect.addEventListener('change', () => {
+    const type = classTypeSelect.value;
+    classLevelSelect.innerHTML = '<option value="">-- Chọn level --</option>';
+    
+    if (type && LEVELS_BY_TYPE[type]) {
+        LEVELS_BY_TYPE[type].forEach(level => {
+            const option = document.createElement('option');
+            option.value = level;
+            option.textContent = level;
+            classLevelSelect.appendChild(option);
+        });
+    }
+    
+    updatePreview();
+});
 
-// Mở Modal để THÊM mới
+// ===== UPDATE PREVIEW KHI THAY ĐỔI INPUT =====
+[classCampusSelect, classTypeSelect, classLevelSelect, classStartDateInput].forEach(el => {
+    el.addEventListener('change', updatePreview);
+});
+
+function updatePreview() {
+    const campus = classCampusSelect.value;
+    const type = classTypeSelect.value;
+    const level = classLevelSelect.value;
+    const startDate = classStartDateInput.value;
+
+    if (campus && type && level && startDate) {
+        const date = new Date(startDate);
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        
+        const typeName = CLASS_TYPE_NAMES[type];
+        const levelShort = level.charAt(0);
+        
+        // Full name: "Cơ sở A - Computer Sciences Intensive - 29/10/2026"
+        const fullName = `Cơ sở ${campus} - ${typeName} ${level} - ${day}/${month}/${year}`;
+        
+        // Short name: "CSA-CSI-29/10/26"
+        const shortName = `CS${campus}-${type}${levelShort}-${day}/${month}/${String(year).slice(2)}`;
+        
+        document.getElementById('previewFullName').textContent = fullName;
+        document.getElementById('previewShortName').textContent = shortName;
+    } else {
+        document.getElementById('previewFullName').textContent = '--';
+        document.getElementById('previewShortName').textContent = '--';
+    }
+}
+
+// ===== MỞ MODAL THÊM MỚI =====
 openAddModalBtn.addEventListener('click', () => {
     isEditing = false;
     document.getElementById('modalTitle').innerText = "Add New Class";
     document.getElementById('saveClassBtn').innerText = "Add";
-    classForm.reset(); // Xóa trắng form
+    classForm.reset();
+    classLevelSelect.innerHTML = '<option value="">-- Chọn level --</option>';
+    updatePreview();
     modal.classList.remove('hidden');
 });
 
-// Đóng Modal
+// ===== ĐÓNG MODAL =====
 closeModalBtn.addEventListener('click', () => {
     modal.classList.add('hidden');
 });
 
-// Mở Modal để SỬA (Hàm này được gọi từ onclick trong HTML)
-window.openEditModal = (id, name, level, schedule) => {
-    isEditing = true;
-    document.getElementById('modalTitle').innerText = "Edit Class";
-    document.getElementById('saveClassBtn').innerText = "Update";
+// ===== MỞ MODAL SỬA =====
+window.openEditModal = async (id) => {
+    try {
+        // Lấy dữ liệu từ Firestore
+        const q = query(collection(db, "classes"), where("uid", "==", auth.currentUser.uid));
+        const querySnapshot = await getDocs(q);
+        
+        let classData = null;
+        querySnapshot.forEach((docSnap) => {
+            if (docSnap.id === id) {
+                classData = docSnap.data();
+            }
+        });
 
-    // Điền dữ liệu cũ vào form
-    document.getElementById('classId').value = id;
-    document.getElementById('className').value = name;
-    document.getElementById('classLevel').value = level;
-    document.getElementById('classSchedule').value = schedule;
+        if (!classData) {
+            alert("Không tìm thấy lớp học!");
+            return;
+        }
 
-    modal.classList.remove('hidden');
+        isEditing = true;
+        document.getElementById('modalTitle').innerText = "Edit Class";
+        document.getElementById('saveClassBtn').innerText = "Update";
+
+        // Điền dữ liệu vào form
+        document.getElementById('classId').value = id;
+        classCampusSelect.value = classData.campus || "";
+        classTypeSelect.value = classData.type || "";
+        
+        // Cập nhật level options
+        classTypeSelect.dispatchEvent(new Event('change'));
+        
+        // Đợi một chút để level options được render
+        setTimeout(() => {
+            classLevelSelect.value = classData.level || "";
+            classStartDateInput.value = classData.startDate || "";
+            classTimeInput.value = classData.time || "";
+            updatePreview();
+        }, 50);
+
+        modal.classList.remove('hidden');
+    } catch (error) {
+        console.error("Error opening edit modal:", error);
+        alert("Lỗi khi mở form sửa: " + error.message);
+    }
 };
 
-// --- 3. XỬ LÝ SAVE (ADD HOẶC UPDATE) ---
+// ===== LƯU CLASS (ADD HOẶC UPDATE) =====
 classForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    
     const btn = document.getElementById('saveClassBtn');
     const originalText = btn.innerText;
     btn.innerText = "Saving...";
     btn.disabled = true;
 
-    const name = document.getElementById('className').value;
-    const level = document.getElementById('classLevel').value;
-    const schedule = document.getElementById('classSchedule').value;
-    const id = document.getElementById('classId').value;
-    const user = auth.currentUser;
-
     try {
+        const campus = classCampusSelect.value;
+        const type = classTypeSelect.value;
+        const level = classLevelSelect.value;
+        const startDate = classStartDateInput.value;
+        const time = classTimeInput.value;
+        
+        // Tạo tên lớp
+        const date = new Date(startDate);
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        
+        const typeName = CLASS_TYPE_NAMES[type];
+        const levelShort = level.charAt(0);
+        
+        const fullName = `Cơ sở ${campus} - ${typeName} ${level} - ${day}/${month}/${year}`;
+        const shortName = `CS${campus}-${type}${levelShort}-${day}/${month}/${String(year).slice(2)}`;
+        const schedule = `${day}/${month}/${year} - ${time}`;
+
+        const classData = {
+            uid: auth.currentUser.uid,
+            campus,
+            type,
+            level,
+            startDate,
+            time,
+            fullName,
+            shortName,
+            schedule,
+            // Legacy fields để tương thích
+            name: shortName,
+            updatedAt: new Date()
+        };
+
         if (isEditing) {
-            // Logic UPDATE
-            const docRef = doc(db, "classes", id);
-            await updateDoc(docRef, {
-                name: name,
-                level: level,
-                schedule: schedule
-            });
-            alert("Updated successfully!");
+            const id = document.getElementById('classId').value;
+            await updateDoc(doc(db, "classes", id), classData);
+            alert("✅ Updated successfully!");
         } else {
-            // Logic ADD NEW
-            await addDoc(collection(db, "classes"), {
-                uid: user.uid, // Gắn class này với user đang login
-                name: name,
-                level: level,
-                schedule: schedule,
-                createdAt: new Date()
-            });
-            alert("Added successfully!");
+            classData.createdAt = new Date();
+            await addDoc(collection(db, "classes"), classData);
+            alert("✅ Added successfully!");
         }
 
         modal.classList.add('hidden');
-        loadClasses(user.uid); // Load lại danh sách
+        loadClasses(auth.currentUser.uid);
 
     } catch (error) {
         console.error("Error saving:", error);
-        alert("Error: " + error.message);
+        alert("❌ Error: " + error.message);
     } finally {
         btn.innerText = originalText;
         btn.disabled = false;
     }
 });
 
-// --- 4. XỬ LÝ DELETE ---
+// ===== XÓA CLASS =====
 window.deleteClass = async (id) => {
-    if (confirm("Are you sure you want to delete this class?")) {
-        try {
-            await deleteDoc(doc(db, "classes", id));
-            // Xóa thẻ khỏi giao diện ngay lập tức mà không cần load lại trang
-            document.getElementById(`card-${id}`).remove();
-        } catch (error) {
-            alert("Error deleting: " + error.message);
-        }
+    if (!confirm("Are you sure you want to delete this class?")) {
+        return;
+    }
+
+    try {
+        await deleteDoc(doc(db, "classes", id));
+        alert("✅ Deleted successfully!");
+        loadClasses(auth.currentUser.uid);
+    } catch (error) {
+        console.error("Error deleting:", error);
+        alert("❌ Error deleting: " + error.message);
     }
 };
