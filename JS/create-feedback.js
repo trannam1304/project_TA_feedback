@@ -1,9 +1,94 @@
-// JS/create-feedback.js — render 14 static sessions in UI (no fetching sessions docs)
+// JS/create-feedback.js — Hệ thống đánh giá với tiêu chí + AI tổng hợp
 import { collection, getDocs, doc, setDoc, addDoc, query, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { db, auth } from "./common/firebase_config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-console.log("create-feedback.js loaded (static session UI)");
+console.log("create-feedback.js loaded - Rating System with AI");
+
+/* GEMINI API */
+const GEMINI_API_KEY = "AIzaSyBtox2PNlAu4lsgtwLbMJ5pe9YI-J-dkQw";
+const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent";
+
+/* TIÊU CHÍ ĐÁNH GIÁ VÀ NHẬN XÉT MẪU */
+const CRITERIA = [
+  {
+    id: 'communication',
+    name: '[COD] Kỹ năng giao tiếp, hợp tác',
+    ratings: {
+      1: 'Học viên cần cải thiện nhiều về kỹ năng giao tiếp và làm việc nhóm',
+      2: 'Học viên còn hạn chế trong việc giao tiếp và làm việc nhóm',
+      3: 'Học viên có khả năng giao tiếp và làm việc nhóm ở mức cơ bản',
+      4: 'Học viên có tinh thần tích cực khi thực hiện thảo luận, tương tác với Giáo viên. Học viên biết quan tâm đến bạn bè, chia sẻ ý tưởng và không ngại thuyết trình trước lớp nhưng trình bày còn chưa mạch lạc',
+      5: 'Học viên thể hiện xuất sắc kỹ năng giao tiếp và làm việc nhóm'
+    }
+  },
+  {
+    id: 'problem_solving',
+    name: '[COD] Kỹ năng giải quyết vấn đề',
+    ratings: {
+      1: 'Học viên gặp nhiều khó khăn trong việc giải quyết vấn đề',
+      2: 'Học viên cần hỗ trợ nhiều để giải quyết vấn đề',
+      3: 'Học viên biết cách chia vấn đề lớn thành các vấn đề nhỏ hơn và lần lượt giải quyết. Học viên tìm ra được giải pháp cải thiện qua việc thử nghiệm liên tục và dần hoàn thiện sản phẩm',
+      4: 'Học viên có khả năng giải quyết vấn đề tốt',
+      5: 'Học viên thể hiện kỹ năng giải quyết vấn đề xuất sắc'
+    }
+  },
+  {
+    id: 'computer_skills',
+    name: '[COD] Kỹ năng sử dụng máy tính',
+    ratings: {
+      1: 'Học viên cần làm quen nhiều hơn với máy tính',
+      2: 'Học viên còn chậm trong thao tác với máy tính',
+      3: 'Học viên có kỹ năng sử dụng máy tính cơ bản',
+      4: 'Tốc độ sử dụng chuột/bàn phím tốt, Học viên đã biết gõ phím 2 tay, ở tốc độ vừa phải. Học viên tìm kiếm thông tin trực tuyến, sử dụng email để đăng nhập vào các công cụ hỗ trợ xây dựng dự án và vận dụng các nguyên tắc về an toàn trên không gian mạng',
+      5: 'Học viên sử dụng máy tính thành thạo'
+    }
+  },
+  {
+    id: 'attitude',
+    name: '[COD] Thái độ học tập trên lớp',
+    ratings: {
+      1: 'Học viên cần cải thiện thái độ học tập',
+      2: 'Học viên còn phân tâm trong giờ học',
+      3: 'Học viên có thái độ học tập tốt',
+      4: 'Học viên chú ý lắng nghe bài giảng tốt, giáo viên ít phải nhắc nhở. Học viên chấp hành tốt các quy định, nội quy lớp học',
+      5: 'Học viên thể hiện thái độ học tập xuất sắc'
+    }
+  },
+  {
+    id: 'computational_thinking',
+    name: '[COD] Tư duy máy tính, tư duy thuật toán',
+    ratings: {
+      1: 'Học viên cần phát triển nhiều hơn về tư duy logic',
+      2: 'Học viên cần hỗ trợ để phát triển tư duy thuật toán',
+      3: 'Học viên tìm ra được logic chung trong quá trình phân tích vấn đề và nhận thấy được tính kế thừa, tận suất lặp lại khi sử dụng câu lệnh. Học viên mô tả được thuật toán thành ngôn ngữ code tương ứng',
+      4: 'Học viên có tư duy thuật toán tốt',
+      5: 'Học viên thể hiện tư duy thuật toán xuất sắc'
+    }
+  },
+  {
+    id: 'knowledge',
+    name: '[COD] Kiến thức học viên đã được học tại lớp',
+    ratings: {
+      1: 'Học viên cần ôn tập và củng cố kiến thức nhiều hơn',
+      2: 'Học viên nắm được một số kiến thức cơ bản',
+      3: 'Học viên nắm được hết các kiến thức cơ bản nhưng còn hay quên, mất nhiều thời gian để ghi nhớ và cần ôn tập thêm',
+      4: 'Học viên nắm vững kiến thức đã học',
+      5: 'Học viên thể hiện sự tiếp thu kiến thức xuất sắc'
+    }
+  },
+  {
+    id: 'creativity',
+    name: '[COD] Tư duy sáng tạo',
+    ratings: {
+      1: 'Học viên cần khuyến khích phát triển tư duy sáng tạo',
+      2: 'Học viên còn ngại thử nghiệm và sáng tạo',
+      3: 'Học viên có những ý tưởng cá nhân để giải quyết vấn đề tuy nhiên chưa có tính ứng dụng và tính thuyết phục cao. Hình thành ý tưởng xây dựng dự án riêng, mang màu sắc cá nhân nhưng chưa đủ hấp dẫn',
+      4: 'Học viên có tư duy sáng tạo tốt',
+      5: 'Học viên thể hiện tư duy sáng tạo vượt trội'
+    }
+  }
+];
 
 /* STATE */
 let currentStep = 1;
@@ -13,6 +98,9 @@ let selectedStudentId = null;
 let selectedStudentName = "";
 let selectedSessionNum = null;
 let selectedSessionId = null;
+let selectedRatings = {}; // {criterion_id: rating_level}
+let strengthsInput = "";
+let improvementsInput = "";
 
 /* DOM helpers */
 const $ = id => document.getElementById(id);
@@ -20,11 +108,10 @@ const btnNext = $('btnNext');
 const btnPrev = $('btnPrev');
 function safeAddListener(el, evt, fn) { if (!el) return; el.addEventListener(evt, fn); }
 
-/* Auth -> load classes */
+/* Auth */
 onAuthStateChanged(auth, (user) => {
   if (user) {
     fetchClasses(user.uid);
-    // render static session selection so UI always shows 14 boxes
     renderSessionSelection();
     updateWizardUI();
   } else {
@@ -32,7 +119,7 @@ onAuthStateChanged(auth, (user) => {
   }
 });
 
-/* STEP 1: fetch classes (unchanged) */
+/* STEP 1: fetch classes */
 async function fetchClasses(uid) {
   const list = $('classList');
   if (!list) return;
@@ -55,10 +142,7 @@ async function fetchClasses(uid) {
         div.classList.add('selected');
         selectedClassId = docSnap.id;
         selectedClassName = data.name || "";
-        // auto-move to step 2
-        currentStep = 2;
-        renderSessionSelection(); // ensure session boxes present
-        updateWizardUI();
+        if (btnNext) btnNext.disabled = false;
       };
       list.appendChild(div);
     });
@@ -68,70 +152,45 @@ async function fetchClasses(uid) {
   }
 }
 
-/* STEP 2: render 14 static session boxes - FIXED VERSION */
+/* STEP 2: render 14 session boxes */
 function renderSessionSelection() {
   const container = $('sessionSelection');
-  if (!container) {
-    console.error('❌ sessionSelection container NOT FOUND!');
-    return;
-  }
+  if (!container) return;
+  container.innerHTML = '';
   
-  console.log('✅ Rendering 14 session boxes...');
-  container.innerHTML = ''; // Clear existing content
-  
-  // Create 14 session boxes
   for (let i = 1; i <= 14; i++) {
     const box = document.createElement('div');
     box.className = 'session-box';
-    
-    // If this session was already selected, mark it
-    if (selectedSessionNum === i) {
-      box.classList.add('selected');
-    }
-    
-    // Set content
+    if (selectedSessionNum === i) box.classList.add('selected');
     box.innerHTML = `<span>Buổi ${i}</span>`;
-    
-    // Click handler
     box.onclick = () => {
-      console.log(`📌 Session ${i} clicked`);
-      
-      // Update selection
       selectedSessionNum = i;
       selectedSessionId = `session_${i}`;
-      
-      // Update UI
       container.querySelectorAll('.session-box').forEach(b => b.classList.remove('selected'));
       box.classList.add('selected');
-      
-      // Enable Next button
-      if (btnNext) {
-        btnNext.disabled = false;
-        console.log('✅ Next button enabled');
-      }
+      if (btnNext) btnNext.disabled = false;
     };
-    
     container.appendChild(box);
   }
-  
-  console.log(`✅ Successfully created ${container.children.length} session boxes`);
-  
-  // Debug: Check if boxes are visible
-  const boxes = container.querySelectorAll('.session-box');
-  console.log('Session boxes:', boxes.length, 'Display:', container.style.display);
 }
 
-/* STEP 4: fetch students (unchanged) */
+/* STEP 4: fetch students */
 async function fetchStudents() {
   const list = $('studentList');
   if (!list) return;
   list.innerHTML = 'Loading students...';
-  const wrapper = $('sessionWrapper');
-  if (wrapper) wrapper.classList.add('hidden');
+  
+  // Reset student selection and hide rating section
+  selectedStudentId = null;
+  selectedStudentName = "";
+  const ratingSection = $('ratingSection');
+  if (ratingSection) ratingSection.classList.add('hidden');
+  
   try {
     const snapshot = await getDocs(collection(db, "classes", selectedClassId, "students"));
     list.innerHTML = '';
     if (snapshot.empty) { list.innerHTML = "<p>No students in this class.</p>"; return; }
+    
     snapshot.forEach(docSnap => {
       const data = docSnap.data() || {};
       const div = document.createElement('div');
@@ -140,15 +199,26 @@ async function fetchStudents() {
         <div class="avatar-circle" style="background:#F472B6">${data.name ? data.name.charAt(0) : 'S'}</div>
         <div><strong>${data.name || 'Unnamed Student'}</strong></div>
       `;
-      div.onclick = async () => {
+      div.onclick = () => {
         document.querySelectorAll('#studentList .selection-card').forEach(c => c.classList.remove('selected'));
         div.classList.add('selected');
         selectedStudentId = docSnap.id;
         selectedStudentName = data.name || "";
-        const lbl = $('selectedStudentLabel'); if (lbl) lbl.innerText = `for ${selectedStudentName}`;
-        if (wrapper) wrapper.classList.remove('hidden');
-        // render static student session grid (no fetching session docs)
-        renderStudentSessionGridStatic();
+        
+        // Update student label
+        const label = $('selectedStudentLabel');
+        if (label) label.textContent = selectedStudentName;
+        
+        // Show rating section and render criteria
+        const ratingSection = $('ratingSection');
+        if (ratingSection) {
+          ratingSection.classList.remove('hidden');
+          ratingSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        
+        // Reset ratings for new student
+        selectedRatings = {};
+        renderRatingCriteria();
       };
       list.appendChild(div);
     });
@@ -158,174 +228,233 @@ async function fetchStudents() {
   }
 }
 
-/* Render session grid for selected student — STATIC 14 boxes (no fetch) */
-function renderStudentSessionGridStatic() {
-  const grid = $('sessionGrid');
-  if (!grid) return;
-  grid.innerHTML = '';
-  // We intentionally DO NOT fetch session docs; all boxes start empty
-  for (let i = 1; i <= 14; i++) {
-    const sId = `session_${i}`;
-    const box = document.createElement('div');
-    box.className = `session-box ${selectedSessionNum === i ? 'selected' : ''}`;
-    // No comment indicator (all blank)
-    box.innerHTML = `<span>${i}</span><span class="icon"></span>`;
-    box.onclick = () => {
-      selectedSessionNum = i;
-      selectedSessionId = sId;
-      // sync highlight with step2 if present
-      const sessionSelection = $('sessionSelection');
-      if (sessionSelection) {
-        sessionSelection.querySelectorAll('.session-box').forEach(b => {
-          const n = parseInt(b.textContent.replace(/\D/g,''), 10);
-          b.classList.toggle('selected', n === i);
-        });
-      }
-      // open empty comment box
-      openCommentBox(i, sId, "");
-    };
-    grid.appendChild(box);
-  }
-  // if session selected earlier, open comment box for it
-  if (selectedSessionNum) {
-    openCommentBox(selectedSessionNum, `session_${selectedSessionNum}`, "");
-  }
-}
-
-/* open comment box (same as before) */
-function openCommentBox(num, sId, oldComment) {
-  const box = $('commentBox');
-  if (!box) return;
-  box.classList.remove('hidden');
-  const title = $('selectedSessionTitle'); if (title) title.innerText = `Comment for Session ${num}`;
-  const input = $('sessionCommentInput'); if (input) input.value = oldComment;
-  if (input) input.focus();
-  selectedSessionId = sId;
-}
-
-/* Save comment: still writes to Firestore under student sessions path (optional) */
-safeAddListener($('btnSaveComment'), 'click', async () => {
-  const input = $('sessionCommentInput');
-  const btn = $('btnSaveComment');
-  if (!input || !btn) return;
-  const comment = input.value;
-  const orig = btn.innerText;
-  btn.innerText = "Saving..."; btn.disabled = true;
-  try {
-    if (!selectedClassId || !selectedStudentId || !selectedSessionId) {
-      alert("Missing class / student / session. Please select again.");
-      return;
-    }
-    const ref = doc(db, "classes", selectedClassId, "students", selectedStudentId, "sessions", selectedSessionId);
-    await setDoc(ref, { comment, updatedAt: new Date() }, { merge: true });
-    $('commentBox') && $('commentBox').classList.add('hidden');
-    // after saving, we still render static grid (no fetch); if you want to reflect saved comment,
-    // we would need to fetch sessions — you asked no fetching, so we keep grid static.
-    renderStudentSessionGridStatic();
-  } catch (err) {
-    alert(err.message || 'Save failed');
-    console.error(err);
-  } finally {
-    btn.innerText = orig; btn.disabled = false;
-  }
-});
-
-safeAddListener($('btnCancelComment'), 'click', () => {
-  const box = $('commentBox'); if (box) box.classList.add('hidden');
-});
-
-/* Navigation: 4-step flow */
-safeAddListener(btnNext, 'click', async () => {
-  console.log(`⏭️ Next clicked at step ${currentStep}`);
+/* Render rating criteria */
+function renderRatingCriteria() {
+  const container = $('criteriaContainer');
+  if (!container) return;
   
-  if (currentStep === 1) {
-    if (!selectedClassId) {
-      alert("Vui lòng chọn một lớp trước.");
-      return;
-    }
-    currentStep = 2;
-    renderSessionSelection();
-  } else if (currentStep === 2) {
-    if (!selectedSessionNum) { 
-      alert("Vui lòng chọn một buổi trước khi tiếp tục."); 
-      return; 
-    }
-    currentStep = 3;
-  } else if (currentStep === 3) {
-    currentStep = 4;
-    await fetchStudents();
-  }
-  updateWizardUI();
-});
-
-safeAddListener(btnPrev, 'click', () => {
-  console.log(`⏮️ Previous clicked at step ${currentStep}`);
+  container.innerHTML = '';
   
-  if (currentStep === 4) currentStep = 3;
-  else if (currentStep === 3) currentStep = 2;
-  else if (currentStep === 2) currentStep = 1;
-  updateWizardUI();
-});
-
-function updateWizardUI() {
-  console.log(`🔄 Updating UI for step ${currentStep}`);
-  
-  // Hide all steps
-  document.querySelectorAll('.step-content').forEach(s => s.classList.add('hidden'));
-  
-  // Show current step
-  const el = $(`step${currentStep}`); 
-  if (el) {
-    el.classList.remove('hidden');
-    console.log(`✅ Showing step${currentStep}`);
-  } else {
-    console.error(`❌ step${currentStep} element not found!`);
-  }
-  
-  // Update step indicators
-  document.querySelectorAll('.step-indicator').forEach(ind => {
-    const step = parseInt(ind.dataset.step, 10);
-    if (step <= currentStep) ind.classList.add('active'); 
-    else ind.classList.remove('active');
-  });
-  
-  // Update navigation buttons
-  if (btnPrev) btnPrev.classList.toggle('hidden', currentStep === 1);
-  
-  if (btnNext) {
-    if (currentStep === 4) { 
-      btnNext.classList.add('hidden'); 
-    } else { 
-      btnNext.classList.remove('hidden'); 
-      btnNext.innerText = "Next";
+  CRITERIA.forEach(criterion => {
+    const criterionDiv = document.createElement('div');
+    criterionDiv.className = 'criterion-item';
+    criterionDiv.style.cssText = 'margin-bottom: 30px; padding: 20px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e7eb;';
+    
+    // Criterion name
+    const nameDiv = document.createElement('div');
+    nameDiv.style.cssText = 'font-weight: 600; margin-bottom: 15px; color: #1f2937;';
+    nameDiv.textContent = criterion.name;
+    criterionDiv.appendChild(nameDiv);
+    
+    // Rating buttons 1-5
+    const ratingDiv = document.createElement('div');
+    ratingDiv.style.cssText = 'display: flex; gap: 10px; margin-bottom: 15px;';
+    
+    for (let i = 1; i <= 5; i++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = i;
+      btn.className = 'rating-btn';
+      btn.style.cssText = `
+        width: 50px; height: 50px; border-radius: 50%; 
+        border: 2px solid #d1d5db; background: white; 
+        cursor: pointer; font-size: 16px; font-weight: 600;
+        transition: all 0.2s;
+      `;
       
-      // Enable/disable based on selection
-      if (currentStep === 1) {
-        btnNext.disabled = !selectedClassId;
-      } else if (currentStep === 2) {
-        btnNext.disabled = !selectedSessionNum;
-      } else {
-        btnNext.disabled = false;
+      if (selectedRatings[criterion.id] === i) {
+        btn.style.cssText += 'background: #8B5CF6; color: white; border-color: #8B5CF6;';
       }
+      
+      btn.onclick = () => {
+        selectedRatings[criterion.id] = i;
+        renderRatingCriteria(); // Re-render to update selection
+        showRatingComment(criterion, i);
+      };
+      
+      ratingDiv.appendChild(btn);
     }
+    
+    criterionDiv.appendChild(ratingDiv);
+    
+    // Comment area for selected rating
+    const commentDiv = document.createElement('div');
+    commentDiv.id = `comment-${criterion.id}`;
+    commentDiv.style.cssText = 'padding: 12px; background: white; border-radius: 6px; border-left: 3px solid #8B5CF6; color: #4b5563; font-size: 14px; line-height: 1.6;';
+    
+    if (selectedRatings[criterion.id]) {
+      commentDiv.textContent = criterion.ratings[selectedRatings[criterion.id]];
+    } else {
+      commentDiv.textContent = 'Chọn mức độ để xem nhận xét mẫu';
+      commentDiv.style.color = '#9ca3af';
+    }
+    
+    criterionDiv.appendChild(commentDiv);
+    container.appendChild(criterionDiv);
+  });
+}
+
+function showRatingComment(criterion, rating) {
+  const commentDiv = $(`comment-${criterion.id}`);
+  if (commentDiv) {
+    commentDiv.textContent = criterion.ratings[rating];
+    commentDiv.style.color = '#4b5563';
   }
 }
 
-safeAddListener($('btnGenerateAI'), 'click', () => {
-  const strengths = $('inpStrengths') ? $('inpStrengths').value : '';
-  const improvements = $('inpImprovements') ? $('inpImprovements').value : '';
-  if (!selectedStudentId) { alert("Please select a student first!"); return; }
-  const area = $('aiResult'); const txt = $('aiTextarea');
-  area && area.classList.remove('hidden');
-  if (txt) txt.value = `Feedback for ${selectedStudentName} (Session ${selectedSessionNum})\n\nStrengths: ${strengths}\nImprovements: ${improvements}\n\n(Replace with AI result)`;
-  area && area.scrollIntoView({ behavior: 'smooth' });
+/* Generate AI Feedback */
+async function callGeminiAPI(prompt) {
+  try {
+    const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.7,
+          topK: 40,
+          topP: 0.95,
+          maxOutputTokens: 1800,
+        }
+      })
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(`API Error: ${errorData.error?.message || response.statusText}`);
+    }
+
+    const data = await response.json();
+    console.log('🔍 API Response:', data);
+    
+    if (data.candidates && data.candidates[0]) {
+      const candidate = data.candidates[0];
+      
+      // Check if response was truncated
+      if (candidate.finishReason && candidate.finishReason !== 'STOP') {
+        console.warn('⚠️ Response was truncated:', candidate.finishReason);
+      }
+      
+      if (candidate.content && candidate.content.parts && candidate.content.parts[0]) {
+        return candidate.content.parts[0].text;
+      }
+    }
+    
+    throw new Error('Invalid response format from API');
+  } catch (error) {
+    console.error('❌ Gemini API Error:', error);
+    throw error;
+  }
+}
+
+safeAddListener($('btnGenerateAI'), 'click', async () => {
+  if (!selectedStudentId) {
+    alert("Vui lòng chọn học sinh!");
+    return;
+  }
+  
+  // Check if all criteria are rated
+  const unratedCriteria = CRITERIA.filter(c => !selectedRatings[c.id]);
+  if (unratedCriteria.length > 0) {
+    alert(`Vui lòng đánh giá đầy đủ tất cả tiêu chí!\n\nChưa đánh giá: ${unratedCriteria.map(c => c.name).join(', ')}`);
+    return;
+  }
+  
+  const btn = $('btnGenerateAI');
+  const area = $('aiResult');
+  const txt = $('aiTextarea');
+  
+  const originalText = btn.textContent;
+  btn.textContent = '⏳ Đang tổng hợp feedback...';
+  btn.disabled = true;
+  
+  if (area) area.classList.remove('hidden');
+  if (txt) txt.value = 'Đang tổng hợp đánh giá bằng AI...';
+  
+  try {
+    // Get strengths and improvements
+    const strengths = $('inpStrengths')?.value || "";
+    const improvements = $('inpImprovements')?.value || "";
+    
+    // Build compact ratings summary
+    let ratingsText = '';
+    CRITERIA.forEach(criterion => {
+      const rating = selectedRatings[criterion.id];
+      const comment = criterion.ratings[rating];
+      // Shorten criterion name
+      const shortName = criterion.name.replace('[COD] ', '');
+      ratingsText += `- ${shortName}: ${rating}/5 - ${comment}\n`;
+    });
+    
+    const prompt = `Tạo nhận xét tổng hợp cho học viên ${selectedStudentName} - Lớp ${selectedClassName} - Buổi ${selectedSessionNum}/14
+
+ĐÁNH GIÁ:
+${ratingsText}
+${strengths ? `ĐIỂM MẠNH: ${strengths}` : ''}
+${improvements ? `CẦN CẢI THIỆN: ${improvements}` : ''}
+
+YÊU CẦU:
+- Viết 4-6 đầu dòng ngắn gọn, súc tích
+- KHÔNG có lời chào, lời kết, lời văn xáo rỗng
+- ĐI THẲNG VÀO ĐÁNH GIÁ
+- Mỗi dòng 10-15 từ, tổng hợp từ các tiêu chí trên
+- Format: Mỗi dòng bắt đầu bằng "Học viên..." hoặc "Có...", "Cần..."
+
+VÍ DỤ FORMAT:
+Học viên đi học đúng giờ, thái độ học tập tốt
+Có tiến bộ, tập trung nghe giảng hơn
+Cần luyện tập thêm để hoàn thiện khả năng lập trình
+
+CHỈ VIẾT NHẬN XÉT, KHÔNG LỜI THỪA:`;
+
+    console.log('📤 Sending to Gemini 2.5 Flash...');
+    console.log('📝 Prompt length:', prompt.length);
+    const feedback = await callGeminiAPI(prompt);
+    
+    // Validate feedback length
+    if (!feedback || feedback.trim().length < 50) {
+      throw new Error('Feedback quá ngắn hoặc bị lỗi. Vui lòng thử lại!');
+    }
+    
+    console.log('✅ Generated feedback:', feedback.length, 'characters');
+    
+    if (txt) txt.value = feedback;
+    if (area) area.scrollIntoView({ behavior: 'smooth' });
+    
+  } catch (error) {
+    console.error('❌ Error:', error);
+    if (txt) {
+      txt.value = `❌ Lỗi khi tạo feedback: ${error.message}\n\n📌 Nguyên nhân có thể:\n- API key hết hạn hoặc không hợp lệ\n- Kết nối mạng không ổn định\n- API Gemini đang quá tải\n\n💡 Vui lòng thử lại sau vài giây hoặc kiểm tra console (F12) để xem chi tiết lỗi.`;
+    }
+    alert(`⚠️ Không thể tạo feedback!\n\nLỗi: ${error.message}\n\nVui lòng kiểm tra console (F12) để biết thêm chi tiết.`);
+  } finally {
+    btn.textContent = originalText;
+    btn.disabled = false;
+  }
 });
 
+/* Save to History */
 safeAddListener($('btnSaveToHistory'), 'click', async () => {
-  const txt = $('aiTextarea'); if (!txt || !txt.value) { alert("Feedback empty"); return; }
-  if (!selectedClassId || !selectedStudentId) { alert("Missing class or student"); return; }
-  const btn = $('btnSaveToHistory'); const orig = btn.innerText; btn.innerText = 'Saving...'; btn.disabled = true;
+  const txt = $('aiTextarea');
+  if (!txt || !txt.value) {
+    alert("Feedback trống!");
+    return;
+  }
+  
+  if (!selectedClassId || !selectedStudentId) {
+    alert("Thiếu thông tin lớp hoặc học sinh!");
+    return;
+  }
+  
+  const btn = $('btnSaveToHistory');
+  const orig = btn.textContent;
+  btn.textContent = 'Đang lưu...';
+  btn.disabled = true;
+  
   try {
+    const strengths = $('inpStrengths')?.value || "";
+    const improvements = $('inpImprovements')?.value || "";
+    
     await addDoc(collection(db, "feedbacks"), {
       uid: auth.currentUser.uid,
       classId: selectedClassId,
@@ -333,42 +462,97 @@ safeAddListener($('btnSaveToHistory'), 'click', async () => {
       studentId: selectedStudentId,
       studentName: selectedStudentName || "Unknown",
       content: txt.value,
+      ratings: selectedRatings,
+      strengths: strengths,
+      improvements: improvements,
       session: selectedSessionId || null,
       sessionNumber: selectedSessionNum || null,
       createdAt: new Date(),
-      type: "AI Generated"
+      type: "AI Generated with Ratings"
     });
-    alert('Saved to history');
+    
+    alert('✅ Đã lưu thành công!');
     window.location.href = 'history.html';
   } catch (err) {
-    alert(err.message || 'Save failed'); console.error(err); btn.innerText = orig; btn.disabled = false;
+    alert(`Lỗi: ${err.message}`);
+    console.error(err);
+    btn.textContent = orig;
+    btn.disabled = false;
   }
 });
 
-/* Initialize on page load */
-document.addEventListener('DOMContentLoaded', () => {
-  console.log('🚀 Page loaded - initializing...');
-  
-  currentStep = 1;
-  
-  // Hide all steps
-  document.querySelectorAll('.step-content').forEach(s => s.classList.add('hidden'));
-  
-  // Show step 1
-  const s1 = $('step1'); 
-  if (s1) {
-    s1.classList.remove('hidden');
-    console.log('✅ Step 1 visible');
+/* Navigation */
+safeAddListener(btnNext, 'click', async () => {
+  if (currentStep === 1) {
+    if (!selectedClassId) {
+      alert("Vui lòng chọn lớp!");
+      return;
+    }
+    currentStep = 2;
+    renderSessionSelection();
+  } else if (currentStep === 2) {
+    if (!selectedSessionNum) {
+      alert("Vui lòng chọn buổi học!");
+      return;
+    }
+    currentStep = 3;
+  } else if (currentStep === 3) {
+    // Save strengths and improvements
+    strengthsInput = $('inpStrengths')?.value || "";
+    improvementsInput = $('inpImprovements')?.value || "";
+    
+    currentStep = 4;
+    await fetchStudents();
   }
-  
-  // Reset step indicators
-  document.querySelectorAll('.step-indicator').forEach(ind => ind.classList.remove('active'));
-  const first = document.querySelector('.step-indicator[data-step="1"]'); 
-  if (first) first.classList.add('active');
+  updateWizardUI();
+});
 
-  // Pre-render session boxes (they will be hidden until step 2)
+safeAddListener(btnPrev, 'click', () => {
+  if (currentStep === 4) currentStep = 3;
+  else if (currentStep === 3) currentStep = 2;
+  else if (currentStep === 2) currentStep = 1;
+  updateWizardUI();
+});
+
+function updateWizardUI() {
+  document.querySelectorAll('.step-content').forEach(s => s.classList.add('hidden'));
+  const el = $(`step${currentStep}`);
+  if (el) el.classList.remove('hidden');
+  
+  document.querySelectorAll('.step-indicator').forEach(ind => {
+    const step = parseInt(ind.dataset.step, 10);
+    if (step <= currentStep) ind.classList.add('active');
+    else ind.classList.remove('active');
+  });
+  
+  if (btnPrev) btnPrev.classList.toggle('hidden', currentStep === 1);
+  
+  if (btnNext) {
+    if (currentStep === 4) {
+      btnNext.classList.add('hidden');
+    } else {
+      btnNext.classList.remove('hidden');
+      btnNext.textContent = "Next";
+      
+      if (currentStep === 1) btnNext.disabled = !selectedClassId;
+      else if (currentStep === 2) btnNext.disabled = !selectedSessionNum;
+      else btnNext.disabled = false;
+    }
+  }
+}
+
+/* Initialize */
+document.addEventListener('DOMContentLoaded', () => {
+  console.log('🚀 Feedback Rating System loaded');
+  currentStep = 1;
+  document.querySelectorAll('.step-content').forEach(s => s.classList.add('hidden'));
+  const s1 = $('step1');
+  if (s1) s1.classList.remove('hidden');
+  
+  document.querySelectorAll('.step-indicator').forEach(ind => ind.classList.remove('active'));
+  const first = document.querySelector('.step-indicator[data-step="1"]');
+  if (first) first.classList.add('active');
+  
   renderSessionSelection();
   updateWizardUI();
-  
-  console.log('✅ Initialization complete');
 });
