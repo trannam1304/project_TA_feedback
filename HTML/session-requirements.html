@@ -211,6 +211,88 @@
         .hidden {
             display: none !important;
         }
+
+        /* Paste Area Styles */
+        .paste-section {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .paste-section label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #92400e;
+        }
+
+        .paste-area {
+            width: 100%;
+            min-height: 120px;
+            padding: 12px;
+            border: 2px solid #fbbf24;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            resize: vertical;
+            background: white;
+        }
+
+        .paste-area:focus {
+            outline: none;
+            border-color: #f59e0b;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
+        }
+
+        .btn-parse {
+            width: 100%;
+            padding: 12px;
+            background: #f59e0b;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 12px;
+        }
+
+        .btn-parse:hover {
+            background: #d97706;
+        }
+
+        .paste-helper {
+            font-size: 13px;
+            color: #92400e;
+            margin-top: 8px;
+            font-style: italic;
+        }
+
+        .divider {
+            text-align: center;
+            margin: 24px 0;
+            position: relative;
+        }
+
+        .divider::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: #e5e7eb;
+        }
+
+        .divider span {
+            background: white;
+            padding: 0 16px;
+            position: relative;
+            color: #6b7280;
+            font-weight: 600;
+            font-size: 14px;
+        }
     </style>
 </head>
 
@@ -278,6 +360,26 @@
                 </div>
 
                 <div class="form-section" id="requirementsSection" style="display: none;">
+                    <!-- PASTE SECTION -->
+                    <div class="paste-section">
+                        <label>📋 Paste danh sách yêu cầu (nhanh)</label>
+                        <textarea 
+                            id="pasteArea" 
+                            class="paste-area" 
+                            placeholder="Paste danh sách yêu cầu ở đây, mỗi dòng là một yêu cầu:
+- Tìm hiểu về ngôn ngữ máy và ngôn ngữ bậc cao
+- Cài đặt môi trường lập trình Python
+- Sử dụng phần mềm VScode và tổ chức thư mục, file code
+- Một số câu lệnh Python cơ bản"></textarea>
+                        <button type="button" id="btnParse" class="btn-parse">✨ Tách thành yêu cầu</button>
+                        <p class="paste-helper">💡 Mỗi dòng sẽ tự động trở thành 1 yêu cầu. Hỗ trợ các dạng: dấu gạch đầu dòng (-), bullet (•), hoặc số thứ tự (1., 2., ...)</p>
+                    </div>
+
+                    <div class="divider">
+                        <span>HOẶC nhập thủ công</span>
+                    </div>
+
+                    <!-- MANUAL INPUT SECTION -->
                     <label>Yêu cầu của buổi học</label>
                     <div class="requirements-list" id="requirementsList">
                         <!-- Requirements will be added dynamically -->

@@ -39,6 +39,8 @@ const requirementsSection = document.getElementById('requirementsSection');
 const requirementsList = document.getElementById('requirementsList');
 const btnSave = document.getElementById('btnSave');
 const savedRequirementsList = document.getElementById('savedRequirementsList');
+const pasteArea = document.getElementById('pasteArea');
+const btnParse = document.getElementById('btnParse');
 
 // ===== AUTH CHECK =====
 onAuthStateChanged(auth, (user) => {
@@ -151,12 +153,54 @@ async function loadExistingRequirements() {
             requirementsList.innerHTML = '';
             addRequirementInput();
         }
+        
+        // Clear paste area
+        pasteArea.value = '';
     } catch (error) {
         console.error('Error loading existing requirements:', error);
         requirementsList.innerHTML = '';
         addRequirementInput();
     }
 }
+
+// ===== PARSE PASTED TEXT =====
+btnParse.addEventListener('click', () => {
+    const text = pasteArea.value.trim();
+    
+    if (!text) {
+        alert('Vui lòng paste danh sách yêu cầu vào ô bên trên!');
+        return;
+    }
+    
+    // Split by newlines and filter empty lines
+    const lines = text.split('\n')
+        .map(line => line.trim())
+        .filter(line => line.length > 0)
+        .map(line => {
+            // Remove leading dashes, bullets, or numbers
+            return line.replace(/^[-•*]\s*/, '').replace(/^\d+\.\s*/, '').trim();
+        })
+        .filter(line => line.length > 0);
+    
+    if (lines.length === 0) {
+        alert('Không tìm thấy yêu cầu hợp lệ!');
+        return;
+    }
+    
+    // Clear existing inputs
+    requirementsList.innerHTML = '';
+    
+    // Add each line as a requirement
+    lines.forEach(line => {
+        addRequirementInput(line);
+    });
+    
+    // Clear paste area
+    pasteArea.value = '';
+    
+    // Show success message
+    alert(`✅ Đã thêm ${lines.length} yêu cầu!`);
+});
 
 // ===== ADD REQUIREMENT INPUT =====
 window.addRequirementInput = function(value = '') {
@@ -295,6 +339,9 @@ function resetForm() {
     // Reset requirements list
     requirementsList.innerHTML = '';
     addRequirementInput();
+    
+    // Clear paste area
+    pasteArea.value = '';
 }
 
 // ===== LOAD SAVED REQUIREMENTS =====
