@@ -43,11 +43,28 @@ const pasteArea = document.getElementById('pasteArea');
 const btnParse = document.getElementById('btnParse');
 
 // ===== AUTH CHECK =====
-onAuthStateChanged(auth, (user) => {
-    if (user) {
-        loadSavedRequirements(user.uid);
+// Chỉ admin được truy cập trang Session Requirements
+onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    try {
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        const role = userDoc.exists() ? (userDoc.data().role || "mentor") : "mentor";
+
+        if (role !== "admin") {
+            alert("⚠️ Chỉ admin mới được truy cập trang Session Requirements.");
+            window.location.href = "dashboards.html";
+            return;
+        }
+
+        // Admin: load all saved requirements
+        loadSavedRequirements(null);
         renderSessionGrid();
-    } else {
+    } catch (err) {
+        console.error("Auth role error:", err);
         window.location.href = "login.html";
     }
 });
@@ -293,7 +310,6 @@ btnSave.addEventListener('click', async () => {
         const typeName = CLASS_TYPE_NAMES[selectedType] || selectedType;
         
         await setDoc(doc(db, "sessionRequirements", docId), {
-            uid: auth.currentUser.uid,
             type: selectedType,
             typeName: typeName,
             level: selectedLevel,
@@ -309,7 +325,7 @@ btnSave.addEventListener('click', async () => {
         resetForm();
         
         // Reload saved requirements list
-        loadSavedRequirements(auth.currentUser.uid);
+        loadSavedRequirements(null); // Admin load tất cả
         
     } catch (error) {
         console.error('Error saving:', error);
@@ -349,8 +365,14 @@ async function loadSavedRequirements(userId) {
     savedRequirementsList.innerHTML = '<p style="color: #6b7280;">Đang tải...</p>';
 
     try {
-        const q = query(collection(db, "sessionRequirements"), where("uid", "==", userId));
-        const snapshot = await getDocs(q);
+        let snapshot;
+        if (userId) {
+            const q = query(collection(db, "sessionRequirements"), where("uid", "==", userId));
+            snapshot = await getDocs(q);
+        } else {
+            // Admin: load tất cả session requirements
+            snapshot = await getDocs(collection(db, "sessionRequirements"));
+        }
 
         if (snapshot.empty) {
             savedRequirementsList.innerHTML = '<p style="color: #6b7280;">Chưa có yêu cầu nào được lưu.</p>';
@@ -387,11 +409,15 @@ async function loadSavedRequirements(userId) {
             const requirementsList = data.requirements.map(req => `<li>${req}</li>`).join('');
             const typeName = data.typeName || CLASS_TYPE_NAMES[data.type] || data.type;
             
+            // Hiển thị uid nếu có
+            const uidDisplay = data.uid ? `<span style="color: #6b7280; font-size: 12px; margin-left: 8px;">👤 ${data.uid.substring(0, 8)}...</span>` : '';
+            
             card.innerHTML = `
                 <div class="saved-card-header">
                     <div class="saved-card-title">
                         <span style="background: #8B5CF6; color: white; padding: 4px 12px; border-radius: 6px; font-size: 12px; margin-right: 8px;">${data.type}</span>
                         ${typeName} - ${data.level} - Buổi ${data.session}
+                        ${uidDisplay}
                     </div>
                     <div>
                         <button class="btn-edit-saved" onclick="editRequirement('${id}', '${data.type}', '${data.level}', ${data.session})" style="background: #3b82f6; color: white; padding: 6px 12px; border: none; border-radius: 6px; cursor: pointer; margin-right: 8px; font-size: 14px;">✏️ Sửa</button>
@@ -449,7 +475,7 @@ window.deleteRequirement = async function(docId) {
     try {
         await deleteDoc(doc(db, "sessionRequirements", docId));
         alert('✅ Đã xóa thành công!');
-        loadSavedRequirements(auth.currentUser.uid);
+        loadSavedRequirements(null); // Admin load tất cả
     } catch (error) {
         console.error('Error deleting:', error);
         alert('❌ Lỗi: ' + error.message);

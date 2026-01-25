@@ -2,7 +2,7 @@
 // Quản lý các cơ sở MindX
 
 import {
-    collection, addDoc, getDocs, doc, deleteDoc, updateDoc, query, where
+    collection, addDoc, getDocs, doc, deleteDoc, updateDoc, query, where, getDoc
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { auth, db } from "./common/firebase_config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
@@ -17,10 +17,28 @@ const closeModalBtn = document.getElementById('closeModalBtn');
 let isEditing = false;
 
 // ===== AUTH CHECK =====
-onAuthStateChanged(auth, (user) => {
-    if (user) {
-        loadbranchses(user.uid);
-    } else {
+// Chỉ admin được truy cập trang branchs — nếu không phải admin sẽ redirect
+onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    try {
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        const role = userDoc.exists() ? (userDoc.data().role || "mentor") : "mentor";
+
+        if (role !== "admin") {
+            // Không cho non-admin truy cập trang này
+            alert("⚠️ Chỉ admin mới được truy cập trang quản lý cơ sở (Branchs).");
+            window.location.href = "dashboards.html";
+            return;
+        }
+
+        // Admin: load tất cả branchs (không lọc uid)
+        loadbranchses(null);
+    } catch (err) {
+        console.error("Auth check error:", err);
         window.location.href = "login.html";
     }
 });
@@ -29,8 +47,15 @@ onAuthStateChanged(auth, (user) => {
 async function loadbranchses(userId) {
     branchsList.innerHTML = '<p>Loading...</p>';
     try {
-        const q = query(collection(db, "branchses"), where("uid", "==", userId));
-        const querySnapshot = await getDocs(q);
+        let querySnapshot;
+        if (userId) {
+            // Non-admin (not used on this page, but kept for API consistency)
+            const q = query(collection(db, "branchses"), where("uid", "==", userId));
+            querySnapshot = await getDocs(q);
+        } else {
+            // Admin: lấy tất cả branchs
+            querySnapshot = await getDocs(collection(db, "branchses"));
+        }
 
         branchsList.innerHTML = '';
 
@@ -85,6 +110,7 @@ function renderbranchsCard(id, data) {
                 </div>
             ` : ''}
         </div>
+        ${data.uid ? `<div class="card-owner">👤 ${data.uid}</div>` : ''}
     `;
 
     // Event listeners
@@ -113,6 +139,7 @@ closeModalBtn.addEventListener('click', () => {
 
 // ===== MỞ MODAL SỬA =====
 function openEditModal(id, data) {
+    // Admin có thể sửa tất cả branchs
     isEditing = true;
     document.getElementById('modalTitle').innerText = "Edit branchs";
     document.getElementById('savebranchsBtn').innerText = "Update";
@@ -152,11 +179,8 @@ branchsForm.addEventListener('submit', async (e) => {
 
         // Kiểm tra trùng mã cơ sở (chỉ khi thêm mới hoặc thay đổi mã)
         if (!isEditing || document.getElementById('branchsId').value === '') {
-            const q = query(
-                collection(db, "branchses"), 
-                where("uid", "==", auth.currentUser.uid),
-                where("code", "==", code)
-            );
+            // Admin kiểm tra tất cả branchs
+            const q = query(collection(db, "branchses"), where("code", "==", code));
             const existingDocs = await getDocs(q);
             
             if (!existingDocs.empty) {
@@ -174,7 +198,6 @@ branchsForm.addEventListener('submit', async (e) => {
         }
 
         const branchsData = {
-            uid: auth.currentUser.uid,
             code,
             name,
             address: address || "",
@@ -184,16 +207,27 @@ branchsForm.addEventListener('submit', async (e) => {
 
         if (isEditing) {
             const id = document.getElementById('branchsId').value;
+            // Giữ lại uid cũ khi admin chỉnh sửa
+            const branchsDoc = await getDoc(doc(db, "branchses", id));
+            if (branchsDoc.exists()) {
+                const existingData = branchsDoc.data();
+                if (existingData.uid) {
+                    branchsData.uid = existingData.uid;
+                }
+            }
+            
             await updateDoc(doc(db, "branchses", id), branchsData);
             alert("✅ Updated successfully!");
         } else {
+            // Thêm mới: gán uid của admin hiện tại
+            branchsData.uid = auth.currentUser.uid;
             branchsData.createdAt = new Date();
             await addDoc(collection(db, "branchses"), branchsData);
             alert("✅ Added successfully!");
         }
 
         modal.classList.add('hidden');
-        loadbranchses(auth.currentUser.uid);
+        loadbranchses(null); // Admin load tất cả
 
     } catch (error) {
         console.error("Error saving:", error);
@@ -213,7 +247,7 @@ async function deletebranchs(id) {
     try {
         await deleteDoc(doc(db, "branchses", id));
         alert("✅ Deleted successfully!");
-        loadbranchses(auth.currentUser.uid);
+        loadbranchses(null); // Admin load tất cả
     } catch (error) {
         console.error("Error deleting:", error);
         alert("❌ Error deleting: " + error.message);

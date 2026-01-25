@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Page - MindX</title>
+  <link rel="stylesheet" href="../CSS/style.css" />
+  <link rel="stylesheet" href="../CSS/dashboard.css" />
+
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="logo"><div class="logo-icon-sm">🎓</div><div class="logo-text">MindX<br/><span>Admin</span></div></div>
+      <nav>
+        <a href="dashboards.html" class="nav-item">Dashboard</a>
+
+        <!-- Top-level pages (not children of Classes) -->
+        <a href="create-feedback.html" class="nav-item">Create Feedback</a>
+        <a href="history.html" class="nav-item">History</a>
+
+        <!-- Admin dropdown (admin-only) -->
+        <div class="nav-parent admin-only" style="display:none">
+          <a href="#" class="nav-link">Admin ▾</a>
+          <div class="nav-children">
+            <a href="admin-page.html" class="nav-item active">Admin Home</a>
+            <a href="admin-users.html" class="nav-item">Users Management</a>
+            <a href="branchs.html" class="nav-item">Branchs</a>
+            <a href="session-requirements.html" class="nav-item">Session Requirements</a>
+          </div>
+        </div>
+
+        <!-- Classes dropdown (only class-related links) -->
+        <div class="nav-parent">
+          <a href="#" class="nav-link">Classes ▾</a>
+          <div class="nav-children">
+            <a href="classes.html" class="nav-item">All Classes</a>
+            <a href="class-details.html" class="nav-item">Class Details</a>
+          </div>
+        </div>
+      </nav>
+      <div class="user-profile"><button id="btnLogout" class="btn-logout">Logout</button></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-header">
+        <div><h1>Admin Page</h1><p class="subtitle">Các tác vụ quản trị</p></div>
+      </header>
+
+      <section>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <h3>Users Management</h3>
+            <p>Quản lý tài khoản, phân quyền.</p>
+            <div class="admin-actions">
+              <button class="btn-admin" onclick="location.href='admin-users.html'">Open Users</button>
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <h3>Branchs</h3>
+            <p>Quản lý cơ sở — chỉ admin truy cập.</p>
+            <div class="admin-actions">
+              <button class="btn-admin" onclick="location.href='branchs.html'">Open Branchs</button>
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <h3>Session Requirements</h3>
+            <p>Quản lý yêu cầu từng buổi học.</p>
+            <div class="admin-actions">
+              <button class="btn-admin" onclick="location.href='session-requirements.html'">Open Session Requirements</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="../JS/user-profile.js"></script>
+  <script type="module" src="../JS/sidebar.js"></script>
+<script type="module">
+import { auth, db } from "../JS/common/firebase_config.js";
+import { getDoc, doc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+(async function () {
+  if (!auth.currentUser) return;
+
+  try {
+    const snap = await getDoc(doc(db, "users", auth.currentUser.uid));
+    if (!snap.exists() || snap.data().role !== "admin") {
+      window.location.href = "dashboards.html";
+    }
+  } catch (e) {
+    console.error(e);
+    window.location.href = "dashboards.html";
+  }
+})();
+</script>
+</body>
+</html>

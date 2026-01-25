@@ -475,3 +475,48 @@ textarea {
 .btn-logout:active {
   transform: scale(0.98);
 }
+.admin-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap:18px; margin-top:20px; }
+    .admin-card { background:white; padding:18px; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+    .admin-card h3 { margin:0 0 8px 0; }
+    .admin-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .btn-admin { padding:10px 12px; border-radius:8px; border:none; cursor:pointer; font-weight:600; }
+    
+    /* Sidebar dropdown styles */
+    .nav-parent { margin: 8px 0; }
+    .nav-link { 
+      display: block; 
+      padding: 10px 14px; 
+      cursor: pointer; 
+      font-weight: 600; 
+      text-decoration: none; 
+      color: inherit;
+      border-radius: 6px;
+      transition: background-color 0.2s;
+    }
+    .nav-link:hover {
+      background-color: rgba(79, 70, 229, 0.05);
+    }
+    .nav-children { 
+      display: none; 
+      padding-left: 8px; 
+      margin-top: 4px;
+    }
+    .nav-parent.open .nav-children { display: block; }
+    .nav-children .nav-item { 
+      display: block; 
+      padding: 8px 18px; 
+      font-weight: 500; 
+      text-decoration: none;
+      border-radius: 6px;
+      margin: 2px 0;
+      transition: background-color 0.2s;
+    }
+    .nav-children .nav-item:hover {
+      background-color: rgba(79, 70, 229, 0.05);
+    }
+    .nav-item.active { 
+      background: rgba(79, 70, 229, 0.1); 
+      border-radius: 6px; 
+      color: #4f46e5;
+      font-weight: 600;
+    }

@@ -1,5 +1,5 @@
 // FILE: JS/history.js
-import { collection, getDocs, query, where, orderBy, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { collection, getDocs, query, where, orderBy, doc, deleteDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { db, auth } from "./common/firebase_config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
@@ -13,20 +13,42 @@ const noDataMsg = document.getElementById('noDataMessage');
 let allHistoryData = []; // Biến chứa dữ liệu
 
 // 1. Check Auth & Load Data
-onAuthStateChanged(auth, (user) => {
-    if (user) {
-        loadClasses(user.uid);
-        loadHistoryData(user.uid);
-    } else {
+// Auth check + role-aware data loading (admin xem được tất cả lịch sử)
+onAuthStateChanged(auth, async (user) => {
+    if (!user) {
         window.location.href = "login.html";
+        return;
+    }
+
+    try {
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        const role = userDoc.exists() ? (userDoc.data().role || "mentor") : "mentor";
+
+        // Nếu admin => truyền null để load tất cả, nếu không thì truyền user.uid
+        const scopeUid = role === "admin" ? null : user.uid;
+
+        loadClasses(scopeUid);
+        loadHistoryData(scopeUid);
+    } catch (err) {
+        console.error("Auth role check error:", err);
+        // Fallback: load only current user's data
+        loadClasses(auth.currentUser ? auth.currentUser.uid : null);
+        loadHistoryData(auth.currentUser ? auth.currentUser.uid : null);
     }
 });
 
 // 2. Load Classes
 async function loadClasses(uid) {
     try {
-        const q = query(collection(db, "classes"), where("uid", "==", uid));
-        const snap = await getDocs(q);
+        let snap;
+        if (uid) {
+            const q = query(collection(db, "classes"), where("uid", "==", uid));
+            snap = await getDocs(q);
+        } else {
+            // Admin: load tất cả classes
+            snap = await getDocs(collection(db, "classes"));
+        }
+
         selClass.innerHTML = '<option value="">All Classes</option>';
         snap.forEach(d => {
             const opt = document.createElement('option');
@@ -60,8 +82,15 @@ async function loadHistoryData(uid) {
     tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 20px;">Loading data...</td></tr>';
 
     try {
-        const q = query(collection(db, "feedbacks"), where("uid", "==", uid), orderBy("createdAt", "desc"));
-        const snap = await getDocs(q);
+        let snap;
+        if (uid) {
+            const q = query(collection(db, "feedbacks"), where("uid", "==", uid), orderBy("createdAt", "desc"));
+            snap = await getDocs(q);
+        } else {
+            // Admin: load tất cả feedbacks
+            const q = query(collection(db, "feedbacks"), orderBy("createdAt", "desc"));
+            snap = await getDocs(q);
+        }
 
         allHistoryData = [];
         snap.forEach(doc => {
@@ -114,12 +143,17 @@ function renderTable(data) {
         let contentPreview = item.content || "";
         if (contentPreview.length > 50) contentPreview = contentPreview.substring(0, 50) + "...";
 
+        // Thêm hiển thị uid nếu là admin
+        const uidDisplay = window.currentUserRole === 'admin' && item.uid ? 
+            `<div class="uid-tag">👤 ${item.uid.substring(0, 8)}...</div>` : '';
+
         const html = `
             <tr>
                 <td>
                     <div class="student-cell">
                         <div class="avatar-sm">${(item.studentName || "?").charAt(0).toUpperCase()}</div>
                         <span>${item.studentName || "Unknown"}</span>
+                        ${uidDisplay}
                     </div>
                 </td>
                 <td><span class="class-badge">${item.className || "Class"}</span></td>

@@ -13,7 +13,6 @@
     <link rel="stylesheet" href="../CSS/classes.css" />
 
     <style>
-      /* Additional styles for new class form */
       .input-row {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -72,25 +71,37 @@
       <aside class="sidebar">
         <div class="logo">
           <div class="logo-icon-sm">🎓</div>
-          <div class="logo-text">MindX <br /><span>Mentor Feedback</span></div>
+          <div class="logo-text">MindX<br/><span>Admin</span></div>
         </div>
+
         <nav>
           <a href="dashboards.html" class="nav-item">Dashboard</a>
-          <a
-            href="admin-users.html"
-            class="nav-item admin-only"
-            style="display: none"
-          >
-            👥 User Management
-          </a>
-          <a href="classes.html" class="nav-item active">Classes</a>
+
+          <!-- Top-level pages (not children of Classes) -->
           <a href="create-feedback.html" class="nav-item">Create Feedback</a>
           <a href="history.html" class="nav-item">History</a>
-          <a href="branchs.html" class="nav-item">Branchs</a>
-          <a href="session-requirements.html" class="nav-item"
-            >Session Requirements</a
-          >
+
+          <!-- Admin dropdown (admin-only) -->
+          <div class="nav-parent admin-only" style="display:none">
+            <a href="#" class="nav-link">Admin ▾</a>
+            <div class="nav-children">
+              <a href="admin-page.html" class="nav-item">Admin Home</a>
+              <a href="admin-users.html" class="nav-item">Users Management</a>
+              <a href="branchs.html" class="nav-item">Branchs</a>
+              <a href="session-requirements.html" class="nav-item">Session Requirements</a>
+            </div>
+          </div>
+
+          <!-- Classes dropdown (only class-related links) -->
+          <div class="nav-parent">
+            <a href="#" class="nav-link">Classes ▾</a>
+            <div class="nav-children">
+              <a href="classes.html" class="nav-item active">All Classes</a>
+              <a href="class-details.html" class="nav-item">Class Details</a>
+            </div>
+          </div>
         </nav>
+
         <div class="user-profile">
           <button id="btnLogout" class="btn-logout">Logout</button>
         </div>
@@ -181,6 +192,6 @@
 
     <script type="module" src="../JS/classes.js"></script>
     <script type="module" src="../JS/user-profile.js"></script>
-    <script type="module" src="../JS/show-admin-menu.js"></script>
+    <script type="module" src="../JS/sidebar.js"></script>
   </body>
 </html>
