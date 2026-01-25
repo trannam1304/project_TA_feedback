@@ -24,11 +24,20 @@
         <nav>
           <nav>
             <a href="dashboards.html" class="nav-item active">Dashboard</a>
+            <a
+              href="admin-users.html"
+              class="nav-item admin-only"
+              style="display: none"
+            >
+              👥 User Management
+            </a>
             <a href="classes.html" class="nav-item">Classes</a>
             <a href="create-feedback.html" class="nav-item">Create Feedback</a>
             <a href="history.html" class="nav-item">History</a>
             <a href="branchs.html" class="nav-item">Branchs</a>
-            <a href="session-requirements.html" class="nav-item">Session Requirements</a>
+            <a href="session-requirements.html" class="nav-item"
+              >Session Requirements</a
+            >
           </nav>
         </nav>
 
@@ -100,7 +109,10 @@
       </main>
     </div>
 
-    <script type="module" src="../JS/dashboard.js"></script>
+
     <script type="module" src="../JS/user-profile.js"></script>
+    <script type="module" src="../JS/show-admin-menu.js"></script>
+    <script type="module" src="../JS/dashboard.js"></script>
+    
   </body>
 </html>

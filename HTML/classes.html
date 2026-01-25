@@ -1,169 +1,186 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Classes - MindX Feedback</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../CSS/style.css">
-    <link rel="stylesheet" href="../CSS/dashboard.css">
-    <link rel="stylesheet" href="../CSS/classes.css">
-    
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../CSS/style.css" />
+    <link rel="stylesheet" href="../CSS/dashboard.css" />
+    <link rel="stylesheet" href="../CSS/classes.css" />
+
     <style>
-        /* Additional styles for new class form */
-        .input-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 16px;
-        }
+      /* Additional styles for new class form */
+      .input-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
 
-        .preview-name {
-            background: #f9fafb;
-            padding: 16px;
-            border-radius: 8px;
-            margin-top: 12px;
-            border: 1px solid #e5e7eb;
-        }
+      .preview-name {
+        background: #f9fafb;
+        padding: 16px;
+        border-radius: 8px;
+        margin-top: 12px;
+        border: 1px solid #e5e7eb;
+      }
 
-        .preview-name strong {
-            display: block;
-            margin-bottom: 8px;
-            color: #374151;
-            font-size: 12px;
-            text-transform: uppercase;
-        }
+      .preview-name strong {
+        display: block;
+        margin-bottom: 8px;
+        color: #374151;
+        font-size: 12px;
+        text-transform: uppercase;
+      }
 
-        .preview-name .full-name {
-            font-size: 16px;
-            color: #1a1d29;
-            font-weight: 600;
-            margin-bottom: 4px;
-        }
+      .preview-name .full-name {
+        font-size: 16px;
+        color: #1a1d29;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
 
-        .preview-name .short-name {
-            font-size: 14px;
-            color: #6b7280;
-        }
+      .preview-name .short-name {
+        font-size: 14px;
+        color: #6b7280;
+      }
 
-        .input-group select,
-        .input-group input {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
-            font-size: 14px;
-            font-family: 'Inter', sans-serif;
-        }
+      .input-group select,
+      .input-group input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: "Inter", sans-serif;
+      }
 
-        .input-group select:focus,
-        .input-group input:focus {
-            outline: none;
-            border-color: #4f46e5;
-            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
-        }
+      .input-group select:focus,
+      .input-group input:focus {
+        outline: none;
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+      }
     </style>
-</head>
+  </head>
 
-<body>
+  <body>
     <div class="app-container">
-        <aside class="sidebar">
-            <div class="logo">
-                <div class="logo-icon-sm">🎓</div>
-                <div class="logo-text">MindX <br><span>Mentor Feedback</span></div>
-            </div>
-            <nav>
-                <a href="dashboards.html" class="nav-item">Dashboard</a>
-                <a href="classes.html" class="nav-item active">Classes</a>
-                <a href="create-feedback.html" class="nav-item">Create Feedback</a>
-                <a href="history.html" class="nav-item">History</a>
-                <a href="branchs.html" class="nav-item">Branchs</a>
-                <a href="session-requirements.html" class="nav-item">Session Requirements</a>
-            </nav>
-            <div class="user-profile">
-                <button id="btnLogout" class="btn-logout">Logout</button>
-            </div>
-        </aside>
+      <aside class="sidebar">
+        <div class="logo">
+          <div class="logo-icon-sm">🎓</div>
+          <div class="logo-text">MindX <br /><span>Mentor Feedback</span></div>
+        </div>
+        <nav>
+          <a href="dashboards.html" class="nav-item">Dashboard</a>
+          <a
+            href="admin-users.html"
+            class="nav-item admin-only"
+            style="display: none"
+          >
+            👥 User Management
+          </a>
+          <a href="classes.html" class="nav-item active">Classes</a>
+          <a href="create-feedback.html" class="nav-item">Create Feedback</a>
+          <a href="history.html" class="nav-item">History</a>
+          <a href="branchs.html" class="nav-item">Branchs</a>
+          <a href="session-requirements.html" class="nav-item"
+            >Session Requirements</a
+          >
+        </nav>
+        <div class="user-profile">
+          <button id="btnLogout" class="btn-logout">Logout</button>
+        </div>
+      </aside>
 
-        <main class="main-content">
-            <header class="page-header">
-                <div>
-                    <h1>Classes</h1>
-                    <p class="subtitle">Manage your teaching classes</p>
-                </div>
-                <button id="openAddModalBtn" class="btn-primary">+ Add Class</button>
-            </header>
+      <main class="main-content">
+        <header class="page-header">
+          <div>
+            <h1>Classes</h1>
+            <p class="subtitle">Manage your teaching classes</p>
+          </div>
+          <button id="openAddModalBtn" class="btn-primary">+ Add Class</button>
+        </header>
 
-            <div id="classList" class="class-grid">
-                <p>Loading classes...</p>
-            </div>
-        </main>
+        <div id="classList" class="class-grid">
+          <p>Loading classes...</p>
+        </div>
+      </main>
     </div>
 
     <!-- Modal thêm/sửa class -->
     <div id="classModal" class="modal-overlay hidden">
-        <div class="modal-box">
-            <h2 id="modalTitle">Add New Class</h2>
+      <div class="modal-box">
+        <h2 id="modalTitle">Add New Class</h2>
 
-            <form id="classForm">
-                <input type="hidden" id="classId">
+        <form id="classForm">
+          <input type="hidden" id="classId" />
 
-                <div class="input-group">
-                    <label>Cơ sở</label>
-                    <select id="classbranchs" required>
-                        <option value="">-- Chọn cơ sở --</option>
-                        <option value="A">Cơ sở A</option>
-                        <option value="B">Cơ sở B</option>
-                        <option value="C">Cơ sở C</option>
-                    </select>
-                </div>
+          <div class="input-group">
+            <label>Cơ sở</label>
+            <select id="classbranchs" required>
+              <option value="">-- Chọn cơ sở --</option>
+              <option value="A">Cơ sở A</option>
+              <option value="B">Cơ sở B</option>
+              <option value="C">Cơ sở C</option>
+            </select>
+          </div>
 
-                <div class="input-group">
-                    <label>Loại lớp</label>
-                    <select id="classType" required>
-                        <option value="">-- Chọn loại lớp --</option>
-                        <option value="ROB">Robotics (ROB)</option>
-                        <option value="S">Scratch (S)</option>
-                        <option value="G">GameMaker (G)</option>
-                        <option value="PT">App Producer (PT)</option>
-                        <option value="JS">Web (JS)</option>
-                        <option value="CS">Computer Sciences (CS)</option>
-                    </select>
-                </div>
+          <div class="input-group">
+            <label>Loại lớp</label>
+            <select id="classType" required>
+              <option value="">-- Chọn loại lớp --</option>
+              <option value="ROB">Robotics (ROB)</option>
+              <option value="S">Scratch (S)</option>
+              <option value="G">GameMaker (G)</option>
+              <option value="PT">App Producer (PT)</option>
+              <option value="JS">Web (JS)</option>
+              <option value="CS">Computer Sciences (CS)</option>
+            </select>
+          </div>
 
-                <div class="input-group">
-                    <label>Level</label>
-                    <select id="classLevel" required>
-                        <option value="">-- Chọn level --</option>
-                    </select>
-                </div>
+          <div class="input-group">
+            <label>Level</label>
+            <select id="classLevel" required>
+              <option value="">-- Chọn level --</option>
+            </select>
+          </div>
 
-                <div class="input-row">
-                    <div class="input-group">
-                        <label>Ngày bắt đầu</label>
-                        <input type="date" id="classStartDate" required>
-                    </div>
+          <div class="input-row">
+            <div class="input-group">
+              <label>Ngày bắt đầu</label>
+              <input type="date" id="classStartDate" required />
+            </div>
 
-                    <div class="input-group">
-                        <label>Giờ học</label>
-                        <input type="time" id="classTime" required>
-                    </div>
-                </div>
+            <div class="input-group">
+              <label>Giờ học</label>
+              <input type="time" id="classTime" required />
+            </div>
+          </div>
 
-                <div class="preview-name">
-                    <strong>Tên lớp sẽ là:</strong>
-                    <div class="full-name" id="previewFullName">--</div>
-                    <div class="short-name" id="previewShortName">--</div>
-                </div>
+          <div class="preview-name">
+            <strong>Tên lớp sẽ là:</strong>
+            <div class="full-name" id="previewFullName">--</div>
+            <div class="short-name" id="previewShortName">--</div>
+          </div>
 
-                <div class="modal-actions">
-                    <button type="button" id="closeModalBtn" class="btn-secondary">Cancel</button>
-                    <button type="submit" id="saveClassBtn" class="btn-primary">Add</button>
-                </div>
-            </form>
-        </div>
+          <div class="modal-actions">
+            <button type="button" id="closeModalBtn" class="btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" id="saveClassBtn" class="btn-primary">
+              Add
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
 
     <script type="module" src="../JS/classes.js"></script>
     <script type="module" src="../JS/user-profile.js"></script>
-</body>
+    <script type="module" src="../JS/show-admin-menu.js"></script>
+  </body>
 </html>

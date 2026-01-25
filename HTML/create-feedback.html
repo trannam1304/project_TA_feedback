@@ -155,23 +155,34 @@
 
   <body>
     <div class="app-container">
-        <aside class="sidebar">
-            <div class="logo">
-                <div class="logo-icon-sm">🎓</div>
-                <div class="logo-text">MindX <br><span>Mentor Feedback</span></div>
-            </div>
-            <nav>
-                <a href="dashboards.html" class="nav-item">Dashboard</a>
-                <a href="classes.html" class="nav-item">Classes</a>
-                <a href="create-feedback.html" class="nav-item active">Create Feedback</a>
-                <a href="history.html" class="nav-item">History</a>
-                <a href="branchs.html" class="nav-item">Branchs</a>
-                <a href="session-requirements.html" class="nav-item">Session Requirements</a>
-            </nav>
-            <div class="user-profile">
-                <button id="btnLogout" class="btn-logout">Logout</button>
-            </div>
-        </aside>
+      <aside class="sidebar">
+        <div class="logo">
+          <div class="logo-icon-sm">🎓</div>
+          <div class="logo-text">MindX <br /><span>Mentor Feedback</span></div>
+        </div>
+        <nav>
+          <a href="dashboards.html" class="nav-item">Dashboard</a>
+          <a
+            href="admin-users.html"
+            class="nav-item admin-only"
+            style="display: none"
+          >
+            👥 User Management
+          </a>
+          <a href="classes.html" class="nav-item">Classes</a>
+          <a href="create-feedback.html" class="nav-item active"
+            >Create Feedback</a
+          >
+          <a href="history.html" class="nav-item">History</a>
+          <a href="branchs.html" class="nav-item">Branchs</a>
+          <a href="session-requirements.html" class="nav-item"
+            >Session Requirements</a
+          >
+        </nav>
+        <div class="user-profile">
+          <button id="btnLogout" class="btn-logout">Logout</button>
+        </div>
+      </aside>
 
       <main class="main-content">
         <div class="page-header">
@@ -297,5 +308,6 @@
 
     <script type="module" src="../JS/create-feedback.js"></script>
     <script type="module" src="../JS/user-profile.js"></script>
+    <script type="module" src="../JS/show-admin-menu.js"></script>
   </body>
 </html>

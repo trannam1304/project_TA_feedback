@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>User Management - MindX Feedback</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../CSS/style.css" />
+    <link rel="stylesheet" href="../CSS/dashboard.css" />
+    <link rel="stylesheet" href="../CSS/admin-users.css" />
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- ========== SIDEBAR ========== -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon-sm">🎓</div>
+                <div class="logo-text">MindX <br /><span>Mentor Feedback</span></div>
+            </div>
+
+            <nav>
+                <a href="dashboards.html" class="nav-item">Dashboard</a>
+                <a href="admin-users.html" class="nav-item active">👥 User Management</a>
+                <a href="classes.html" class="nav-item">Classes</a>
+                <a href="create-feedback.html" class="nav-item">Create Feedback</a>
+                <a href="history.html" class="nav-item">History</a>
+                <a href="branchs.html" class="nav-item">Branchs</a>
+                <a href="session-requirements.html" class="nav-item">Session Requirements</a>
+            </nav>
+
+            <div class="user-profile">
+                <!-- User profile will be injected by user-profile.js -->
+            </div>
+        </aside>
+
+        <!-- ========== MAIN CONTENT ========== -->
+        <main class="main-content">
+            <header class="top-header">
+                <div>
+                    <h1>👥 User Management</h1>
+                    <p class="subtitle">Manage all users and their roles</p>
+                </div>
+                <div class="header-actions">
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="Search by name or email..." />
+                    </div>
+                    <select id="filterRole" class="filter-select">
+                        <option value="all">All Roles</option>
+                        <option value="admin">Admin</option>
+                        <option value="mentor">Mentor</option>
+                    </select>
+                </div>
+            </header>
+
+            <section class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-icon blue">👤</div>
+                    <div>
+                        <p>Total Users</p>
+                        <h3 id="totalUsers">0</h3>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon purple">🔑</div>
+                    <div>
+                        <p>Admins</p>
+                        <h3 id="totalAdmins">0</h3>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">👨‍🏫</div>
+                    <div>
+                        <p>Mentors</p>
+                        <h3 id="totalMentors">0</h3>
+                    </div>
+                </div>
+            </section>
+
+            <section class="users-table-section">
+                <div class="table-header">
+                    <h2>All Users</h2>
+                </div>
+                
+                <div class="table-container">
+                    <table class="users-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Created At</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                            <tr>
+                                <td colspan="6" class="loading-cell">Loading users...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal Edit Role -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Edit User Role</h3>
+                <button class="modal-close" onclick="closeEditModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="user-info">
+                    <strong id="modalUserName"></strong><br>
+                    <span id="modalUserEmail"></span>
+                </p>
+                <div class="form-group">
+                    <label for="modalRole">Select Role:</label>
+                    <select id="modalRole" class="modal-select">
+                        <option value="mentor">Mentor</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="modalIsActive" />
+                        Account Active
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="closeEditModal()">Cancel</button>
+                <button class="btn-save" id="btnSaveRole">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts - ĐÚNG THỨ TỰ -->
+    <script type="module" src="../JS/user-profile.js"></script>
+    <script type="module" src="../JS/admin-users.js"></script>
+</body>
+</html>

@@ -1,162 +1,184 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>branchs Management - MindX Feedback</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../CSS/style.css">
-    <link rel="stylesheet" href="../CSS/dashboard.css">
-    <link rel="stylesheet" href="../CSS/classes.css">
-    
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../CSS/style.css" />
+    <link rel="stylesheet" href="../CSS/dashboard.css" />
+    <link rel="stylesheet" href="../CSS/classes.css" />
+
     <style>
-        .branchs-card {
-            background: white;
-            border-radius: 12px;
-            padding: 24px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-            position: relative;
-            transition: all 0.3s;
-        }
+      .branchs-card {
+        background: white;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        position: relative;
+        transition: all 0.3s;
+      }
 
-        .branchs-card:hover {
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            transform: translateY(-2px);
-        }
+      .branchs-card:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        transform: translateY(-2px);
+      }
 
-        .branchs-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 24px;
-        }
+      .branchs-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 24px;
+      }
 
-        .branchs-code {
-            display: inline-block;
-            background: linear-gradient(135deg, #8B5CF6 0%, #6366F1 100%);
-            color: white;
-            padding: 8px 16px;
-            border-radius: 8px;
-            font-weight: 700;
-            font-size: 24px;
-            margin-bottom: 12px;
-        }
+      .branchs-code {
+        display: inline-block;
+        background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+        color: white;
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 24px;
+        margin-bottom: 12px;
+      }
 
-        .branchs-info {
-            margin-top: 12px;
-            padding-top: 12px;
-            border-top: 1px solid #e5e7eb;
-        }
+      .branchs-info {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid #e5e7eb;
+      }
 
-        .branchs-info-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 8px;
-            color: #6b7280;
-            font-size: 14px;
-        }
+      .branchs-info-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        color: #6b7280;
+        font-size: 14px;
+      }
 
-        .branchs-info-item strong {
-            color: #1a1d29;
-        }
+      .branchs-info-item strong {
+        color: #1a1d29;
+      }
     </style>
-</head>
+  </head>
 
-<body>
+  <body>
     <div class="app-container">
-        <aside class="sidebar">
-            <div class="logo">
-                <div class="logo-icon-sm">🎓</div>
-                <div class="logo-text">MindX <br><span>Mentor Feedback</span></div>
-            </div>
-            <nav>
-                <a href="dashboards.html" class="nav-item">Dashboard</a>
-                <a href="classes.html" class="nav-item">Classes</a>
-                <a href="create-feedback.html" class="nav-item">Create Feedback</a>
-                <a href="history.html" class="nav-item">History</a>
-                <a href="branchs.html" class="nav-item active">Branchs</a>
-                <a href="session-requirements.html" class="nav-item">Session Requirements</a>
-            </nav>
-            <div class="user-profile">
-                <button id="btnLogout" class="btn-logout">Logout</button>
-            </div>
-        </aside>
+      <aside class="sidebar">
+        <div class="logo">
+          <div class="logo-icon-sm">🎓</div>
+          <div class="logo-text">MindX <br /><span>Mentor Feedback</span></div>
+        </div>
+        <nav>
+          <a href="dashboards.html" class="nav-item">Dashboard</a>
+          <a
+            href="admin-users.html"
+            class="nav-item admin-only"
+            style="display: none"
+          >
+            👥 User Management
+          </a>
+          <a href="classes.html" class="nav-item">Classes</a>
+          <a href="create-feedback.html" class="nav-item">Create Feedback</a>
+          <a href="history.html" class="nav-item">History</a>
+          <a href="branchs.html" class="nav-item active">Branchs</a>
+          <a href="session-requirements.html" class="nav-item"
+            >Session Requirements</a
+          >
+        </nav>
+        <div class="user-profile">
+          <button id="btnLogout" class="btn-logout">Logout</button>
+        </div>
+      </aside>
 
-        <main class="main-content">
-            <header class="page-header">
-                <div>
-                    <h1>branchs Management</h1>
-                    <p class="subtitle">Quản lý các cơ sở MindX</p>
-                </div>
-                <button id="openAddModalBtn" class="btn-primary">+ Add branchs</button>
-            </header>
+      <main class="main-content">
+        <header class="page-header">
+          <div>
+            <h1>Branchs Management</h1>
+            <p class="subtitle">Quản lý các cơ sở MindX</p>
+          </div>
+          <button id="openAddModalBtn" class="btn-primary">
+            + Add branchs
+          </button>
+        </header>
 
-            <div id="branchsList" class="branchs-grid">
-                <p>Loading branchs...</p>
-            </div>
-        </main>
+        <div id="branchsList" class="branchs-grid">
+          <p>Loading branchs...</p>
+        </div>
+      </main>
     </div>
 
     <!-- Modal thêm/sửa branchs -->
     <div id="branchsModal" class="modal-overlay hidden">
-        <div class="modal-box">
-            <h2 id="modalTitle">Add New branchs</h2>
+      <div class="modal-box">
+        <h2 id="modalTitle">Add New branchs</h2>
 
-            <form id="branchsForm">
-                <input type="hidden" id="branchsId">
+        <form id="branchsForm">
+          <input type="hidden" id="branchsId" />
 
-                <div class="input-group">
-                    <label>Mã cơ sở <span style="color: #dc2626;">*</span></label>
-                    <input 
-                        type="text" 
-                        id="branchsCode" 
-                        placeholder="e.g. A, B, C, D" 
-                        maxlength="5"
-                        required
-                        style="text-transform: uppercase;"
-                    >
-                    <small style="color: #6b7280; font-size: 12px; margin-top: 4px; display: block;">
-                        Mã ngắn gọn (1-3 ký tự), ví dụ: A, B, C hoặc HN, HCM
-                    </small>
-                </div>
+          <div class="input-group">
+            <label>Mã cơ sở <span style="color: #dc2626">*</span></label>
+            <input
+              type="text"
+              id="branchsCode"
+              placeholder="e.g. A, B, C, D"
+              maxlength="5"
+              required
+              style="text-transform: uppercase"
+            />
+            <small
+              style="
+                color: #6b7280;
+                font-size: 12px;
+                margin-top: 4px;
+                display: block;
+              "
+            >
+              Mã ngắn gọn (1-3 ký tự), ví dụ: A, B, C hoặc HN, HCM
+            </small>
+          </div>
 
-                <div class="input-group">
-                    <label>Tên cơ sở <span style="color: #dc2626;">*</span></label>
-                    <input 
-                        type="text" 
-                        id="branchsName" 
-                        placeholder="e.g. Cơ sở A, Cơ sở Hà Nội" 
-                        required
-                    >
-                </div>
+          <div class="input-group">
+            <label>Tên cơ sở <span style="color: #dc2626">*</span></label>
+            <input
+              type="text"
+              id="branchsName"
+              placeholder="e.g. Cơ sở A, Cơ sở Hà Nội"
+              required
+            />
+          </div>
 
-                <div class="input-group">
-                    <label>Địa chỉ</label>
-                    <input 
-                        type="text" 
-                        id="branchsAddress" 
-                        placeholder="e.g. 123 Nguyễn Văn A, Quận 1, TP.HCM"
-                    >
-                </div>
+          <div class="input-group">
+            <label>Địa chỉ</label>
+            <input
+              type="text"
+              id="branchsAddress"
+              placeholder="e.g. 123 Nguyễn Văn A, Quận 1, TP.HCM"
+            />
+          </div>
 
-                <div class="input-group">
-                    <label>Số điện thoại</label>
-                    <input 
-                        type="tel" 
-                        id="branchsPhone" 
-                        placeholder="e.g. 0123456789"
-                    >
-                </div>
+          <div class="input-group">
+            <label>Số điện thoại</label>
+            <input type="tel" id="branchsPhone" placeholder="e.g. 0123456789" />
+          </div>
 
-                <div class="modal-actions">
-                    <button type="button" id="closeModalBtn" class="btn-secondary">Cancel</button>
-                    <button type="submit" id="savebranchsBtn" class="btn-primary">Add</button>
-                </div>
-            </form>
-        </div>
+          <div class="modal-actions">
+            <button type="button" id="closeModalBtn" class="btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" id="savebranchsBtn" class="btn-primary">
+              Add
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
 
     <script type="module" src="../JS/branchs.js"></script>
     <script type="module" src="../JS/user-profile.js"></script>
-</body>
+    <script type="module" src="../JS/show-admin-menu.js"></script>
+  </body>
 </html>

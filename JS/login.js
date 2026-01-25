@@ -1,10 +1,12 @@
 // File: JS/login.js
 import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { auth } from "./common/firebase_config.js";
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { auth, db } from "./common/firebase_config.js";
 
 console.log("File login.js đã được load!");
 
 const loginForm = document.getElementById('loginForm');
+const btnLogin = document.getElementById('btnLogin');
 
 if (loginForm) {
   loginForm.addEventListener('submit', async (e) => {
@@ -14,24 +16,56 @@ if (loginForm) {
     const email = document.getElementById('email').value;
     const password = document.getElementById('password').value;
 
+    // Loading state
+    const originalText = btnLogin.textContent;
+    btnLogin.textContent = 'Logging in...';
+    btnLogin.disabled = true;
+
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       console.log("Đăng nhập thành công:", userCredential.user);
 
-      // Lưu user tạm thời để dashboard đọc (fallback nếu onAuthState chưa kịp chạy)
+      // Lấy thông tin role từ Firestore
+      const userDoc = await getDoc(doc(db, "users", userCredential.user.uid));
+      const userData = userDoc.exists() ? userDoc.data() : {};
+      const role = userData.role || 'mentor';
+
+      // Lưu user info + role vào localStorage
       const userInfo = {
         uid: userCredential.user.uid || null,
-        displayName: userCredential.user.displayName || (email.split('@')[0]),
-        email: userCredential.user.email || email
+        displayName: userCredential.user.displayName || userData.displayName || email.split('@')[0],
+        email: userCredential.user.email || email,
+        role: role
       };
       localStorage.setItem('mx_user', JSON.stringify(userInfo));
 
-      // Redirect tới dashboard
-      window.location.href = "dashboards.html";
+      // ⭐ THÔNG BÁO ROLE
+      const roleText = role === 'admin' ? '🔑 Admin' : '👨‍🏫 Mentor';
+      alert(`✅ Login successful!\n\nWelcome: ${userInfo.displayName}\nRole: ${roleText}`);
+
+      // Redirect dựa trên role
+      if (role === 'admin') {
+        window.location.href = "admin-users.html";
+      } else {
+        window.location.href = "dashboards.html";
+      }
 
     } catch (error) {
       console.error("Lỗi:", error.code, error.message);
-      alert("Lỗi: " + error.message);
+      
+      let errorMessage = "Login failed!";
+      if (error.code === 'auth/invalid-credential') {
+        errorMessage = "Invalid email or password!";
+      } else if (error.code === 'auth/user-not-found') {
+        errorMessage = "User not found!";
+      } else if (error.code === 'auth/wrong-password') {
+        errorMessage = "Wrong password!";
+      }
+      
+      alert("❌ " + errorMessage);
+      
+      btnLogin.textContent = originalText;
+      btnLogin.disabled = false;
     }
   });
 } else {
