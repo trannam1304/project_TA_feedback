@@ -1,8 +1,6 @@
-// FILE: JS/classes.js
-// Quản lý classes với cấu trúc mới: Cơ sở + Loại lớp + Level + Ngày + Giờ
-
+// FILE: JS/classes.js (changed imports: add getDoc)
 import {
-    collection, addDoc, getDocs, doc, deleteDoc, updateDoc, query, where
+    collection, addDoc, getDocs, doc, getDoc, deleteDoc, updateDoc, query, where
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { auth, db } from "./common/firebase_config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
@@ -40,21 +38,41 @@ const classTimeInput = document.getElementById('classTime');
 
 let isEditing = false;
 let branchsesData = []; // Lưu danh sách cơ sở
+let currentUserRole = 'mentor';
 
-// ===== AUTH CHECK =====
-onAuthStateChanged(auth, (user) => {
-    if (user) {
-        loadbranchses(user.uid);
-        loadClasses(user.uid);
-    } else {
+// ===== AUTH CHECK ===== (now detects admin and loads all classes for admin)
+onAuthStateChanged(auth, async (user) => {
+    if (!user) {
         window.location.href = "login.html";
+        return;
     }
+
+    // Lấy role từ Firestore để biết có phải admin hay không
+    try {
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        if (userDoc.exists()) {
+            currentUserRole = userDoc.data().role || 'mentor';
+        }
+    } catch (err) {
+        console.error("Error fetching user role:", err);
+    }
+
+    loadbranchses(user.uid);
+    // Nếu là admin: truyền null để load tất cả lớp; nếu không, truyền user.uid để load riêng
+    loadClasses(currentUserRole === 'admin' ? null : user.uid);
 });
 
 // ===== LOAD branchsES FROM FIREBASE =====
 async function loadbranchses(userId) {
     try {
-        const q = query(collection(db, "branchses"), where("uid", "==", userId));
+        // Admin có thể xem tất cả cơ sở, mentor chỉ xem của mình
+        let q;
+        if (currentUserRole === 'admin') {
+            q = query(collection(db, "branchses"));
+        } else {
+            q = query(collection(db, "branchses"), where("uid", "==", userId));
+        }
+        
         const querySnapshot = await getDocs(q);
 
         branchsesData = [];
@@ -85,7 +103,8 @@ async function loadbranchses(userId) {
             branchsesData.push({
                 id: docSnap.id,
                 code: data.code,
-                name: data.name
+                name: data.name,
+                uid: data.uid
             });
 
             // Thêm option vào select
@@ -105,7 +124,14 @@ async function loadbranchses(userId) {
 async function loadClasses(userId) {
     classList.innerHTML = '<p>Loading...</p>';
     try {
-        const q = query(collection(db, "classes"), where("uid", "==", userId));
+        // Nếu userId là null (admin), load tất cả classes
+        let q;
+        if (userId === null) {
+            q = query(collection(db, "classes"));
+        } else {
+            q = query(collection(db, "classes"), where("uid", "==", userId));
+        }
+        
         const querySnapshot = await getDocs(q);
 
         classList.innerHTML = '';
@@ -161,6 +187,7 @@ function renderClassCard(id, data) {
             <div class="card-schedule">
                 📅 ${data.schedule || ''}
             </div>
+            ${currentUserRole === 'admin' ? `<div class="card-owner">👤 ${data.uid || 'Unknown'}</div>` : ''}
         </div>
     `;
 
@@ -252,22 +279,34 @@ closeModalBtn.addEventListener('click', () => {
     modal.classList.add('hidden');
 });
 
-// ===== MỞ MODAL SỬA =====
+// ===== MỞ MODAL SỬA ===== (admin có thể mở mọi lớp)
 window.openEditModal = async (id) => {
     try {
-        // Lấy dữ liệu từ Firestore
-        const q = query(collection(db, "classes"), where("uid", "==", auth.currentUser.uid));
-        const querySnapshot = await getDocs(q);
-        
         let classData = null;
-        querySnapshot.forEach((docSnap) => {
-            if (docSnap.id === id) {
-                classData = docSnap.data();
-            }
-        });
+
+        if (currentUserRole === 'admin') {
+            // Admin: lấy trực tiếp document theo id
+            const docSnap = await getDoc(doc(db, "classes", id));
+            if (docSnap.exists()) classData = docSnap.data();
+        } else {
+            // Non-admin: chỉ tìm trong classes của user hiện tại
+            const q = query(collection(db, "classes"), where("uid", "==", auth.currentUser.uid));
+            const querySnapshot = await getDocs(q);
+            querySnapshot.forEach((docSnap) => {
+                if (docSnap.id === id) {
+                    classData = docSnap.data();
+                }
+            });
+        }
 
         if (!classData) {
             alert("Không tìm thấy lớp học!");
+            return;
+        }
+        
+        // Kiểm tra quyền chỉnh sửa: admin có thể sửa tất cả, mentor chỉ sửa lớp của mình
+        if (currentUserRole !== 'admin' && classData.uid !== auth.currentUser.uid) {
+            alert("Bạn không có quyền chỉnh sửa lớp học này!");
             return;
         }
 
@@ -339,7 +378,6 @@ classForm.addEventListener('submit', async (e) => {
         const schedule = `${day}/${month}/${year} - ${time}`;
 
         const classData = {
-            uid: auth.currentUser.uid,
             branchs: branchsCode,
             branchsName: branchsName,
             type,
@@ -354,18 +392,32 @@ classForm.addEventListener('submit', async (e) => {
             updatedAt: new Date()
         };
 
+        // Chỉ thêm uid nếu không phải admin chỉnh sửa lớp của người khác
         if (isEditing) {
             const id = document.getElementById('classId').value;
+            const classDoc = await getDoc(doc(db, "classes", id));
+            if (classDoc.exists()) {
+                const existingData = classDoc.data();
+                // Giữ lại uid cũ khi admin chỉnh sửa lớp của người khác
+                if (currentUserRole === 'admin' && existingData.uid && existingData.uid !== auth.currentUser.uid) {
+                    classData.uid = existingData.uid;
+                } else {
+                    classData.uid = auth.currentUser.uid;
+                }
+            }
+            
             await updateDoc(doc(db, "classes", id), classData);
             alert("✅ Updated successfully!");
         } else {
+            classData.uid = auth.currentUser.uid;
             classData.createdAt = new Date();
             await addDoc(collection(db, "classes"), classData);
             alert("✅ Added successfully!");
         }
 
         modal.classList.add('hidden');
-        loadClasses(auth.currentUser.uid);
+        // Reload classes với quyền của người dùng hiện tại
+        loadClasses(currentUserRole === 'admin' ? null : auth.currentUser.uid);
 
     } catch (error) {
         console.error("Error saving:", error);
@@ -383,9 +435,20 @@ window.deleteClass = async (id) => {
     }
 
     try {
+        // Kiểm tra quyền trước khi xóa
+        const classDoc = await getDoc(doc(db, "classes", id));
+        if (classDoc.exists()) {
+            const classData = classDoc.data();
+            if (currentUserRole !== 'admin' && classData.uid !== auth.currentUser.uid) {
+                alert("Bạn không có quyền xóa lớp học này!");
+                return;
+            }
+        }
+
         await deleteDoc(doc(db, "classes", id));
         alert("✅ Deleted successfully!");
-        loadClasses(auth.currentUser.uid);
+        // Reload classes với quyền của người dùng hiện tại
+        loadClasses(currentUserRole === 'admin' ? null : auth.currentUser.uid);
     } catch (error) {
         console.error("Error deleting:", error);
         alert("❌ Error deleting: " + error.message);
