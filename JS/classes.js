@@ -40,6 +40,83 @@ let isEditing = false;
 let branchsesData = []; // Lưu danh sách cơ sở
 let currentUserRole = 'mentor';
 
+// --- Helper: parse date value ---
+function parseDateValue(val) {
+    if (!val) return null;
+    // ISO yyyy-mm-dd
+    if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+        const d = new Date(val);
+        return isNaN(d) ? null : d;
+    }
+    // dd/mm/yyyy
+    const m = val.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (m) {
+        const day = parseInt(m[1], 10);
+        const month = parseInt(m[2], 10) - 1;
+        const year = parseInt(m[3], 10);
+        const d = new Date(year, month, day);
+        // validate
+        if (d && d.getFullYear() === year && d.getMonth() === month && d.getDate() === day) {
+            return d;
+        }
+        return null;
+    }
+    // fallback
+    const d = new Date(val);
+    return isNaN(d) ? null : d;
+}
+
+// ---- Notification helpers ----
+
+/* Simple toast */
+function ensureToastContainer() {
+  let c = document.getElementById('toastContainer');
+  if (!c) {
+    c = document.createElement('div');
+    c.id = 'toastContainer';
+    c.className = 'toast-container';
+    document.body.appendChild(c);
+  }
+  return c;
+}
+
+function showToast(type = 'info', message = '', duration = 4000) {
+  try {
+    const container = ensureToastContainer();
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.innerHTML = `<div class="msg">${message}</div><button class="btn-close" aria-label="Close">&times;</button>`;
+    container.appendChild(t);
+    t.querySelector('.btn-close').addEventListener('click', () => t.remove());
+    if (duration > 0) setTimeout(() => t.remove(), duration);
+    return t;
+  } catch (err) {
+    console.error('showToast error', err);
+    return null;
+  }
+}
+
+/* Promise-based confirm modal */
+function showConfirm(message = '', title = 'Xác nhận') {
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.className = 'confirm-overlay';
+    overlay.innerHTML = `
+      <div class="confirm-box" role="dialog" aria-modal="true" aria-label="${title}">
+        <p>${message.replace(/\n/g,'<br>')}</p>
+        <div class="confirm-actions">
+          <button class="btn btn-cancel" type="button">Hủy</button>
+          <button class="btn btn-ok" type="button">Xác nhận</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    const remove = (val) => { overlay.remove(); resolve(val); };
+    overlay.querySelector('.btn-cancel').addEventListener('click', () => remove(false));
+    overlay.querySelector('.btn-ok').addEventListener('click', () => remove(true));
+  });
+}
+
 // ===== AUTH CHECK ===== (now detects admin and loads all classes for admin)
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
@@ -57,21 +134,18 @@ onAuthStateChanged(auth, async (user) => {
         console.error("Error fetching user role:", err);
     }
 
+    // Nếu là admin: truyền null để load tất cả lớp; nếu không, truyền user.uid để load riêng + mentor membership
     loadbranchses(user.uid);
-    // Nếu là admin: truyền null để load tất cả lớp; nếu không, truyền user.uid để load riêng
-    loadClasses(currentUserRole === 'admin' ? null : user.uid);
+    // truyền thêm email để truy vấn tương thích ngược (nếu mentors lưu email thay vì uid)
+    loadClasses(currentUserRole === 'admin' ? null : user.uid, user.email);
 });
 
 // ===== LOAD branchsES FROM FIREBASE =====
 async function loadbranchses(userId) {
     try {
-        // Admin có thể xem tất cả cơ sở, mentor chỉ xem của mình
-        let q;
-        if (currentUserRole === 'admin') {
-            q = query(collection(db, "branchses"));
-        } else {
-            q = query(collection(db, "branchses"), where("uid", "==", userId));
-        }
+        // ALL USERS (admin + mentors) should be able to read the list of branches.
+        // Only Admins can add new branches (UI should hide the "Add branch" action for non-admins).
+        const q = query(collection(db, "branchses"));
         
         const querySnapshot = await getDocs(q);
 
@@ -84,7 +158,7 @@ async function loadbranchses(userId) {
             classbranchsSelect.disabled = true;
             
             // Hiển thị alert với link đến trang branchs
-            const userConfirm = confirm(
+            const userConfirm = await showConfirm(
                 "⚠️ Bạn chưa có cơ sở nào!\n\n" +
                 "Vui lòng thêm cơ sở trước khi tạo lớp học.\n\n" +
                 "Bạn có muốn chuyển đến trang quản lý cơ sở không?"
@@ -121,29 +195,46 @@ async function loadbranchses(userId) {
 }
 
 // ===== LOAD CLASSES FROM FIREBASE =====
-async function loadClasses(userId) {
+async function loadClasses(userId, userEmail) {
     classList.innerHTML = '<p>Loading...</p>';
     try {
-        // Nếu userId là null (admin), load tất cả classes
-        let q;
+        const docsMap = new Map();
+
         if (userId === null) {
-            q = query(collection(db, "classes"));
+            // Admin: load all classes
+            const qAll = query(collection(db, "classes"));
+            const qs = await getDocs(qAll);
+            qs.forEach(d => docsMap.set(d.id, d));
         } else {
-            q = query(collection(db, "classes"), where("uid", "==", userId));
+            // 1) classes owned by user
+            const qOwned = query(collection(db, "classes"), where("uid", "==", userId));
+            const ownedSnap = await getDocs(qOwned);
+            ownedSnap.forEach(d => docsMap.set(d.id, d));
+
+            // 2) classes where user is in mentors array (by uid)
+            const qMentoredUid = query(collection(db, "classes"), where("mentors", "array-contains", userId));
+            const mentoredUidSnap = await getDocs(qMentoredUid);
+            mentoredUidSnap.forEach(d => docsMap.set(d.id, d));
+
+            // 3) compatibility: classes where mentorEmails contains user email (some records might store email)
+            if (userEmail) {
+                const qMentoredEmail = query(collection(db, "classes"), where("mentorEmails", "array-contains", userEmail));
+                const mentoredEmailSnap = await getDocs(qMentoredEmail);
+                mentoredEmailSnap.forEach(d => docsMap.set(d.id, d));
+            }
         }
-        
-        const querySnapshot = await getDocs(q);
 
         classList.innerHTML = '';
 
-        if (querySnapshot.empty) {
+        if (docsMap.size === 0) {
             classList.innerHTML = '<p>No classes found. Add one!</p>';
             return;
         }
 
-        querySnapshot.forEach((docSnap) => {
-            const data = docSnap.data();
-            renderClassCard(docSnap.id, data);
+        // render merged unique classes
+        docsMap.forEach((docSnap, id) => {
+            const data = docSnap.data ? docSnap.data() : docSnap; // compatibility if stored differently
+            renderClassCard(id, data);
         });
 
     } catch (error) {
@@ -220,27 +311,29 @@ function updatePreview() {
     const branchsCode = classbranchsSelect.value;
     const type = classTypeSelect.value;
     const level = classLevelSelect.value;
-    const startDate = classStartDateInput.value;
+    const startDateRaw = classStartDateInput.value;
 
-    if (branchsCode && type && level && startDate) {
-        const date = new Date(startDate);
+    if (branchsCode && type && level && startDateRaw) {
+        const date = parseDateValue(startDateRaw);
+        if (!date) {
+            document.getElementById('previewFullName').textContent = '--';
+            document.getElementById('previewShortName').textContent = '--';
+            return;
+        }
+
         const day = String(date.getDate()).padStart(2, '0');
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const year = date.getFullYear();
-        
+
         const typeName = CLASS_TYPE_NAMES[type];
         const levelShort = level.charAt(0);
-        
-        // Tìm tên cơ sở từ branchsesData
+
         const branchs = branchsesData.find(c => c.code === branchsCode);
         const branchsName = branchs ? branchs.name : `${branchsCode}`;
-        
-        // Full name: "Cơ sở A - Computer Sciences Intensive - 29/10/2026"
-        const fullName = `${branchsName} - ${typeName} ${level} - ${day}/${month}/${year}`;
-        
 
+        const fullName = `${branchsName} - ${typeName} ${level} - ${day}/${month}/${year}`;
         const shortName = `${branchsCode}-${type}${levelShort}-${day}/${month}/${String(year).slice(2)}`;
-        
+
         document.getElementById('previewFullName').textContent = fullName;
         document.getElementById('previewShortName').textContent = shortName;
     } else {
@@ -249,11 +342,10 @@ function updatePreview() {
     }
 }
 
-
-openAddModalBtn.addEventListener('click', () => {
+openAddModalBtn.addEventListener('click', async () => {
 
     if (branchsesData.length === 0) {
-        const userConfirm = confirm(
+        const userConfirm = await showConfirm(
             "⚠️ Bạn chưa có cơ sở nào!\n\n" +
             "Vui lòng thêm cơ sở trước khi tạo lớp học.\n\n" +
             "Bạn có muốn chuyển đến trang quản lý cơ sở không?"
@@ -300,13 +392,13 @@ window.openEditModal = async (id) => {
         }
 
         if (!classData) {
-            alert("Không tìm thấy lớp học!");
+            showToast('error', 'Không tìm thấy lớp học!');
             return;
         }
         
         // Kiểm tra quyền chỉnh sửa: admin có thể sửa tất cả, mentor chỉ sửa lớp của mình
         if (currentUserRole !== 'admin' && classData.uid !== auth.currentUser.uid) {
-            alert("Bạn không có quyền chỉnh sửa lớp học này!");
+            showToast('error', 'Bạn không có quyền chỉnh sửa lớp học này!');
             return;
         }
 
@@ -333,7 +425,7 @@ window.openEditModal = async (id) => {
         modal.classList.remove('hidden');
     } catch (error) {
         console.error("Error opening edit modal:", error);
-        alert("Lỗi khi mở form sửa: " + error.message);
+        showToast('error', 'Lỗi khi mở form sửa: ' + error.message);
     }
 };
 
@@ -350,18 +442,25 @@ classForm.addEventListener('submit', async (e) => {
         const branchsCode = classbranchsSelect.value;
         const type = classTypeSelect.value;
         const level = classLevelSelect.value;
-        const startDate = classStartDateInput.value;
+        const startDateRaw = classStartDateInput.value;
         const time = classTimeInput.value;
         
         if (!branchsCode) {
-            alert("❌ Vui lòng chọn cơ sở!");
+            showToast('error', '❌ Vui lòng chọn cơ sở!');
             btn.innerText = originalText;
             btn.disabled = false;
             return;
         }
         
-        // Tạo tên lớp
-        const date = new Date(startDate);
+        // Parse và validate ngày
+        const date = parseDateValue(startDateRaw);
+        if (!date) {
+            showToast('error', 'Ngày bắt đầu không hợp lệ. Vui lòng nhập theo định dạng dd/mm/yyyy hoặc chọn ngày hợp lệ.');
+            btn.innerText = originalText;
+            btn.disabled = false;
+            return;
+        }
+
         const day = String(date.getDate()).padStart(2, '0');
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const year = date.getFullYear();
@@ -373,6 +472,9 @@ classForm.addEventListener('submit', async (e) => {
         const branchs = branchsesData.find(c => c.code === branchsCode);
         const branchsName = branchs ? branchs.name : `Cơ sở ${branchsCode}`;
         
+        // Chuẩn hóa startDate lưu vào Firestore ở dạng ISO yyyy-mm-dd
+        const isoStartDate = date.toISOString().slice(0, 10);
+        
         const fullName = `${branchsName} - ${typeName} ${level} - ${day}/${month}/${year}`;
         const shortName = `${branchsCode}-${type}${levelShort}-${day}/${month}/${String(year).slice(2)}`;
         const schedule = `${day}/${month}/${year} - ${time}`;
@@ -382,7 +484,8 @@ classForm.addEventListener('submit', async (e) => {
             branchsName: branchsName,
             type,
             level,
-            startDate,
+            // lưu startDate normalized
+            startDate: isoStartDate,
             time,
             fullName,
             shortName,
@@ -407,21 +510,21 @@ classForm.addEventListener('submit', async (e) => {
             }
             
             await updateDoc(doc(db, "classes", id), classData);
-            alert("✅ Updated successfully!");
+            showToast('success', '✅ Cập nhật lớp thành công.');
         } else {
             classData.uid = auth.currentUser.uid;
             classData.createdAt = new Date();
             await addDoc(collection(db, "classes"), classData);
-            alert("✅ Added successfully!");
+            showToast('success', '✅ Thêm lớp thành công.');
         }
 
         modal.classList.add('hidden');
         // Reload classes với quyền của người dùng hiện tại
-        loadClasses(currentUserRole === 'admin' ? null : auth.currentUser.uid);
+        loadClasses(currentUserRole === 'admin' ? null : auth.currentUser.uid, auth.currentUser.email);
 
     } catch (error) {
         console.error("Error saving:", error);
-        alert("❌ Error: " + error.message);
+        showToast('error', '❌ Lỗi khi lưu: ' + (error.message || String(error)));
     } finally {
         btn.innerText = originalText;
         btn.disabled = false;
@@ -430,7 +533,7 @@ classForm.addEventListener('submit', async (e) => {
 
 // ===== XÓA CLASS =====
 window.deleteClass = async (id) => {
-    if (!confirm("Are you sure you want to delete this class?")) {
+    if (!await showConfirm("Are you sure you want to delete this class?")) {
         return;
     }
 
@@ -440,17 +543,17 @@ window.deleteClass = async (id) => {
         if (classDoc.exists()) {
             const classData = classDoc.data();
             if (currentUserRole !== 'admin' && classData.uid !== auth.currentUser.uid) {
-                alert("Bạn không có quyền xóa lớp học này!");
+                showToast('error', 'Bạn không có quyền xóa lớp học này!');
                 return;
             }
         }
 
         await deleteDoc(doc(db, "classes", id));
-        alert("✅ Deleted successfully!");
+        showToast('success', '✅ Xóa lớp thành công.');
         // Reload classes với quyền của người dùng hiện tại
-        loadClasses(currentUserRole === 'admin' ? null : auth.currentUser.uid);
+        loadClasses(currentUserRole === 'admin' ? null : auth.currentUser.uid, auth.currentUser.email);
     } catch (error) {
         console.error("Error deleting:", error);
-        alert("❌ Error deleting: " + error.message);
+        showToast('error', '❌ Lỗi khi xóa: ' + (error.message || String(error)));
     }
 };

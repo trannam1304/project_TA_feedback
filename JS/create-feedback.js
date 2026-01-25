@@ -1,15 +1,14 @@
-// JS/create-feedback.js – Hệ thống đánh giá với tiêu chí + Session Requirements + AI tổng hợp
 import { collection, getDocs, doc, setDoc, addDoc, query, where, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { db, auth } from "./common/firebase_config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 console.log("create-feedback.js loaded - Rating System with AI + Session Requirements");
 
-/* GEMINI API */
-const GEMINI_API_KEY = "AIzaSyDzR8FX1S9gHJd-FhK6rd9cKOp69bBrKNw";
+
+const GEMINI_API_KEY = "AIzaSyDtMdiRnsfa_hnnIY8tmcg7bR68u-Xbq8Q";
 const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent";
 
-/* TIÊU CHÍ ĐÁNH GIÁ VÀ NHẬN XÉT MẪU */
+
 const CRITERIA = [
   {
     id: 'communication',
@@ -100,22 +99,22 @@ let selectedStudentId = null;
 let selectedStudentName = "";
 let selectedSessionNum = null;
 let selectedSessionId = null;
-let selectedRatings = {}; // {criterion_id: rating_level}
-let sessionRequirementsRatings = {}; // {requirement_index: rating_level}
-let sessionRequirements = []; // Array of requirements from Firestore
+let selectedRatings = {};
+let sessionRequirementsRatings = {};
+let sessionRequirements = [];
 let strengthsInput = "";
 let improvementsInput = "";
 
-/* DOM helpers */
 const $ = id => document.getElementById(id);
 const btnNext = $('btnNext');
 const btnPrev = $('btnPrev');
 function safeAddListener(el, evt, fn) { if (!el) return; el.addEventListener(evt, fn); }
 
-/* Auth */
+
 onAuthStateChanged(auth, (user) => {
   if (user) {
-    fetchClasses(user.uid);
+    // pass both uid and email so mentors can find classes assigned to them by uid or email
+    fetchClasses(user.uid, user.email);
     renderSessionSelection();
     updateWizardUI();
   } else {
@@ -123,17 +122,37 @@ onAuthStateChanged(auth, (user) => {
   }
 });
 
-/* STEP 1: fetch classes */
-async function fetchClasses(uid) {
+
+async function fetchClasses(uid, userEmail) {
   const list = $('classList');
   if (!list) return;
   list.innerHTML = 'Loading classes...';
   try {
-    const q = query(collection(db, "classes"), where("uid", "==", uid));
-    const snapshot = await getDocs(q);
+    // gather classes from different queries and merge to avoid duplicates
+    const docsMap = new Map();
+
+    // 1) classes owned by user
+    const qOwner = query(collection(db, "classes"), where("uid", "==", uid));
+    const snapOwner = await getDocs(qOwner);
+    snapOwner.forEach(d => docsMap.set(d.id, d));
+
+    // 2) classes where user is listed as mentor by uid
+    const qMentorUid = query(collection(db, "classes"), where("mentors", "array-contains", uid));
+    const snapMentorUid = await getDocs(qMentorUid);
+    snapMentorUid.forEach(d => docsMap.set(d.id, d));
+
+    // 3) compatibility: classes where mentorEmails contains user email (if legacy data)
+    if (userEmail) {
+      const qMentorEmail = query(collection(db, "classes"), where("mentorEmails", "array-contains", userEmail));
+      const snapMentorEmail = await getDocs(qMentorEmail);
+      snapMentorEmail.forEach(d => docsMap.set(d.id, d));
+    }
+
     list.innerHTML = '';
-    if (snapshot.empty) { list.innerHTML = "<p>No classes found.</p>"; return; }
-    snapshot.forEach(docSnap => {
+    if (docsMap.size === 0) { list.innerHTML = "<p>No classes found.</p>"; return; }
+
+    // render merged unique classes
+    docsMap.forEach((docSnap) => {
       const data = docSnap.data() || {};
       const div = document.createElement('div');
       div.className = 'selection-card';
@@ -152,6 +171,7 @@ async function fetchClasses(uid) {
       };
       list.appendChild(div);
     });
+
   } catch (err) {
     console.error('fetchClasses error', err);
     list.innerHTML = `<p>Error loading classes: ${err.message}</p>`;
@@ -233,7 +253,7 @@ async function fetchStudents() {
   }
 }
 
-/* Load session requirements from Firestore */
+
 async function loadSessionRequirements() {
   sessionRequirements = [];
   

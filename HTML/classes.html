@@ -71,7 +71,7 @@
       <aside class="sidebar">
         <div class="logo">
           <div class="logo-icon-sm">🎓</div>
-          <div class="logo-text">MindX<br/><span>Admin</span></div>
+          <div class="logo-text">MindX<br /><span>Admin</span></div>
         </div>
 
         <nav>
@@ -82,13 +82,15 @@
           <a href="history.html" class="nav-item">History</a>
 
           <!-- Admin dropdown (admin-only) -->
-          <div class="nav-parent admin-only" style="display:none">
+          <div class="nav-parent admin-only" style="display: none">
             <a href="#" class="nav-link">Admin ▾</a>
             <div class="nav-children">
               <a href="admin-page.html" class="nav-item">Admin Home</a>
               <a href="admin-users.html" class="nav-item">Users Management</a>
               <a href="branchs.html" class="nav-item">Branchs</a>
-              <a href="session-requirements.html" class="nav-item">Session Requirements</a>
+              <a href="session-requirements.html" class="nav-item"
+                >Session Requirements</a
+              >
             </div>
           </div>
 
@@ -163,7 +165,13 @@
           <div class="input-row">
             <div class="input-group">
               <label>Ngày bắt đầu</label>
-              <input type="date" id="classStartDate" required />
+              <input
+                type="text"
+                id="classStartDate"
+                placeholder="dd/mm/yyyy"
+                required
+                autocomplete="off"
+              />
             </div>
 
             <div class="input-group">
@@ -189,7 +197,12 @@
         </form>
       </div>
     </div>
-
+    <div
+      id="toastContainer"
+      class="toast-container"
+      aria-live="polite"
+      aria-atomic="true"
+    ></div>
     <script type="module" src="../JS/classes.js"></script>
     <script type="module" src="../JS/user-profile.js"></script>
     <script type="module" src="../JS/sidebar.js"></script>
