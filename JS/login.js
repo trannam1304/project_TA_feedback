@@ -5,6 +5,66 @@ import { auth, db } from "./common/firebase_config.js";
 
 console.log("File login.js đã được load!");
 
+// Toast helper functions
+function ensureToastContainer() {
+  let c = document.getElementById('toastContainer');
+  if (!c) {
+    c = document.createElement('div');
+    c.id = 'toastContainer';
+    c.className = 'toast-container';
+    c.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px;';
+    document.body.appendChild(c);
+  }
+  return c;
+}
+
+function showToast(type = 'info', message = '', duration = 4000) {
+  try {
+    const container = ensureToastContainer();
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    
+    // Styling
+    let borderColor = '#3b82f6';
+    if (type === 'success') borderColor = '#10b981';
+    else if (type === 'error') borderColor = '#ef4444';
+    else if (type === 'warn') borderColor = '#f59e0b';
+    
+    t.style.cssText = `
+      background: white;
+      border-radius: 8px;
+      padding: 12px 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      border-left: 4px solid ${borderColor};
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-width: 300px;
+      animation: slideIn 0.3s ease;
+    `;
+    
+    t.innerHTML = `<div class="msg">${message}</div><button class="btn-close" aria-label="Close" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #9ca3af; padding: 0 0 0 10px;">&times;</button>`;
+    container.appendChild(t);
+    t.querySelector('.btn-close').addEventListener('click', () => t.remove());
+    if (duration > 0) setTimeout(() => t.remove(), duration);
+    
+    return t;
+  } catch (err) {
+    console.error('showToast error', err);
+    return null;
+  }
+}
+
+// Add CSS animation
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+`;
+document.head.appendChild(style);
+
 const loginForm = document.getElementById('loginForm');
 const btnLogin = document.getElementById('btnLogin');
 
@@ -39,16 +99,19 @@ if (loginForm) {
       };
       localStorage.setItem('mx_user', JSON.stringify(userInfo));
 
-      // ⭐ THÔNG BÁO ROLE
-      const roleText = role === 'admin' ? '🔑 Admin' : '👨‍🏫 Mentor';
-      alert(`✅ Login successful!\n\nWelcome: ${userInfo.displayName}\nRole: ${roleText}`);
+      // Show welcome toast
+      const roleIcon = role === 'admin' ? '🔑' : '👨‍🏫';
+      const roleName = role === 'admin' ? 'Admin' : 'Mentor';
+      showToast('success', `✅ Chào mừng ${userInfo.displayName}!<br><small style="color: #6b7280;">${roleIcon} Role: ${roleName}</small>`, 3000);
 
-      // Redirect dựa trên role
-      if (role === 'admin') {
-        window.location.href = "admin-users.html";
-      } else {
-        window.location.href = "dashboards.html";
-      }
+      // Redirect after delay
+      setTimeout(() => {
+        if (role === 'admin') {
+          window.location.href = "admin-users.html";
+        } else {
+          window.location.href = "dashboards.html";
+        }
+      }, 1500);
 
     } catch (error) {
       console.error("Lỗi:", error.code, error.message);
@@ -60,9 +123,13 @@ if (loginForm) {
         errorMessage = "User not found!";
       } else if (error.code === 'auth/wrong-password') {
         errorMessage = "Wrong password!";
+      } else if (error.code === 'auth/too-many-requests') {
+        errorMessage = "Too many failed attempts. Please try again later.";
+      } else if (error.code === 'auth/network-request-failed') {
+        errorMessage = "Network error. Please check your connection.";
       }
       
-      alert("❌ " + errorMessage);
+      showToast('error', `❌ ${errorMessage}`);
       
       btnLogin.textContent = originalText;
       btnLogin.disabled = false;

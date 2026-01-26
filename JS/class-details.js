@@ -1,3 +1,4 @@
+
 import { collection, getDocs, doc, setDoc, addDoc, deleteDoc, query, where, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { db, auth } from "./common/firebase_config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
@@ -406,7 +407,7 @@ async function loadStudents() {
                   </button>
                   <button class="btn-icon btn-danger" onclick="deleteStudent('${s._id}')" title="Delete">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                      <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 011.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                     </svg>
                   </button>
                 </div>
@@ -829,6 +830,46 @@ function openAddMentorModal() {
   }
 }
 
+// --- START: ADMIN Add Mentor button (replace old dynamic append logic) ---
+const headerActions = document.querySelector('.header-actions');
+
+// create button once (but append later if admin)
+const btnAddMentor = document.createElement('button');
+btnAddMentor.className = 'btn-primary';
+btnAddMentor.style.marginLeft = '10px';
+btnAddMentor.id = 'btnAddMentor';
+btnAddMentor.innerHTML = `
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+  Add Mentor
+`;
+
+// append the button only after we confirm the user's role is admin
+async function maybeShowAddMentorForAdmin(user) {
+  try {
+    if (!user || !headerActions) return;
+    // read users/{uid} to get role (same pattern as classes.js)
+    const userDoc = await getDoc(doc(db, "users", user.uid));
+    const role = userDoc && userDoc.exists() ? (userDoc.data().role || null) : null;
+
+    if (role === 'admin') {
+      // avoid double-append
+      if (!document.getElementById('btnAddMentor')) {
+        headerActions.appendChild(btnAddMentor);
+        btnAddMentor.addEventListener('click', openAddMentorModal);
+      }
+    } else {
+      // remove if previously appended for some reason
+      const existing = document.getElementById('btnAddMentor');
+      if (existing) existing.remove();
+    }
+  } catch (err) {
+    console.error('maybeShowAddMentorForAdmin error', err);
+  }
+}
+// --- END: ADMIN Add Mentor button ---
+
 // Initialize modals
 function initModals() {
   // Student modal
@@ -952,27 +993,7 @@ function initModals() {
   const mentorForm = document.getElementById('mentorForm');
   const closeMentorModalBtn = document.getElementById('closeMentorModalBtn');
   
-  // Nút thêm mentor (cần thêm vào HTML hoặc tạo dynamic)
-  const btnAddMentor = document.createElement('button');
-  btnAddMentor.className = 'btn-primary';
-  btnAddMentor.style.marginLeft = '10px';
-  btnAddMentor.innerHTML = `
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-    Add Mentor
-  `;
-  
-  // Thêm nút vào header actions nếu là admin
-  const headerActions = document.querySelector('.header-actions');
-  if (headerActions && auth.currentUser) {
-    // Kiểm tra quyền admin (đơn giản hóa)
-    const user = auth.currentUser;
-    if (user.email && user.email.includes('admin')) {
-      headerActions.appendChild(btnAddMentor);
-      btnAddMentor.addEventListener('click', openAddMentorModal);
-    }
-  }
+  // REMOVED: Old mentor button creation logic - replaced by maybeShowAddMentorForAdmin function above
   
   if (closeMentorModalBtn) {
     closeMentorModalBtn.addEventListener('click', () => {
@@ -1017,7 +1038,7 @@ function initModals() {
           return;
         }
         
-        // Thêm mentor vào lớp
+        // Thêm mentor vào lớp - FIXED: use spread operator
         await updateDoc(classRef, {
           mentors: [...existingMentors, userId]
         });
@@ -1090,6 +1111,9 @@ document.addEventListener('DOMContentLoaded', () => {
   onAuthStateChanged(auth, async (user) => {
     if (user) {
       try {
+        // show admin controls if needed
+        await maybeShowAddMentorForAdmin(user);
+
         await loadClassInfo();
         await loadStudents();
         await loadMentors();

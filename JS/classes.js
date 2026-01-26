@@ -1,4 +1,4 @@
-// FILE: JS/classes.js (changed imports: add getDoc)
+// FILE: JS/classes.js (Updated: Auto-add creator as mentor, mentors-only visibility)
 import {
     collection, addDoc, getDocs, doc, getDoc, deleteDoc, updateDoc, query, where
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
@@ -37,39 +37,33 @@ const classStartDateInput = document.getElementById('classStartDate');
 const classTimeInput = document.getElementById('classTime');
 
 let isEditing = false;
-let branchsesData = []; // Lưu danh sách cơ sở
+let branchsesData = [];
 let currentUserRole = 'mentor';
-let userNamesCache = new Map(); // Cache tên người dùng theo UID
+let userNamesCache = new Map();
 
 // --- Helper: parse date value ---
 function parseDateValue(val) {
     if (!val) return null;
-    // ISO yyyy-mm-dd
     if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
         const d = new Date(val);
         return isNaN(d) ? null : d;
     }
-    // dd/mm/yyyy
     const m = val.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     if (m) {
         const day = parseInt(m[1], 10);
         const month = parseInt(m[2], 10) - 1;
         const year = parseInt(m[3], 10);
         const d = new Date(year, month, day);
-        // validate
         if (d && d.getFullYear() === year && d.getMonth() === month && d.getDate() === day) {
             return d;
         }
         return null;
     }
-    // fallback
     const d = new Date(val);
     return isNaN(d) ? null : d;
 }
 
 // ---- Notification helpers ----
-
-/* Simple toast */
 function ensureToastContainer() {
   let c = document.getElementById('toastContainer');
   if (!c) {
@@ -97,7 +91,6 @@ function showToast(type = 'info', message = '', duration = 4000) {
   }
 }
 
-/* Promise-based confirm modal */
 function showConfirm(message = '', title = 'Xác nhận') {
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
@@ -120,7 +113,6 @@ function showConfirm(message = '', title = 'Xác nhận') {
 
 // Hàm lấy tên người dùng từ UID
 async function getUserName(uid) {
-    // Kiểm tra cache trước
     if (userNamesCache.has(uid)) {
         return userNamesCache.get(uid);
     }
@@ -129,9 +121,7 @@ async function getUserName(uid) {
         const userDoc = await getDoc(doc(db, "users", uid));
         if (userDoc.exists()) {
             const userData = userDoc.data();
-            // Ưu tiên displayName, sau đó đến name, cuối cùng là email
             const userName = userData.displayName || userData.name || userData.email || uid.substring(0, 8) + '...';
-            // Lưu vào cache
             userNamesCache.set(uid, userName);
             return userName;
         }
@@ -153,14 +143,13 @@ async function getMentorNames(mentorUids = []) {
     return mentorNames;
 }
 
-// ===== AUTH CHECK ===== (now detects admin and loads all classes for admin)
+// ===== AUTH CHECK =====
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
         window.location.href = "login.html";
         return;
     }
 
-    // Lấy role từ Firestore để biết có phải admin hay không
     try {
         const userDoc = await getDoc(doc(db, "users", user.uid));
         if (userDoc.exists()) {
@@ -170,30 +159,23 @@ onAuthStateChanged(auth, async (user) => {
         console.error("Error fetching user role:", err);
     }
 
-    // Nếu là admin: truyền null để load tất cả lớp; nếu không, truyền user.uid để load riêng + mentor membership
     loadbranchses(user.uid);
-    // truyền thêm email để truy vấn tương thích ngược (nếu mentors lưu email thay vì uid)
     loadClasses(currentUserRole === 'admin' ? null : user.uid, user.email);
 });
 
-// ===== LOAD branchsES FROM FIREBASE =====
+// ===== LOAD BRANCHES FROM FIREBASE =====
 async function loadbranchses(userId) {
     try {
-        // ALL USERS (admin + mentors) should be able to read the list of branches.
-        // Only Admins can add new branches (UI should hide the "Add branch" action for non-admins).
         const q = query(collection(db, "branchses"));
-        
         const querySnapshot = await getDocs(q);
 
         branchsesData = [];
         classbranchsSelect.innerHTML = '<option value="">-- Chọn cơ sở --</option>';
 
         if (querySnapshot.empty) {
-            // Hiển thị thông báo nếu chưa có cơ sở
             classbranchsSelect.innerHTML = '<option value="">⚠️ Chưa có cơ sở. Vui lòng thêm cơ sở trước!</option>';
             classbranchsSelect.disabled = true;
             
-            // Hiển thị alert với link đến trang branchs
             const userConfirm = await showConfirm(
                 "⚠️ Bạn chưa có cơ sở nào!\n\n" +
                 "Vui lòng thêm cơ sở trước khi tạo lớp học.\n\n" +
@@ -217,7 +199,6 @@ async function loadbranchses(userId) {
                 uid: data.uid
             });
 
-            // Thêm option vào select
             const option = document.createElement('option');
             option.value = data.code;
             option.textContent = `${data.name} (${data.code})`;
@@ -231,6 +212,7 @@ async function loadbranchses(userId) {
 }
 
 // ===== LOAD CLASSES FROM FIREBASE =====
+// Updated: Only load classes where user is in mentors array (or all if admin)
 async function loadClasses(userId, userEmail) {
     classList.innerHTML = '<p>Loading...</p>';
     try {
@@ -242,22 +224,10 @@ async function loadClasses(userId, userEmail) {
             const qs = await getDocs(qAll);
             qs.forEach(d => docsMap.set(d.id, d));
         } else {
-            // 1) classes owned by user
-            const qOwned = query(collection(db, "classes"), where("uid", "==", userId));
-            const ownedSnap = await getDocs(qOwned);
-            ownedSnap.forEach(d => docsMap.set(d.id, d));
-
-            // 2) classes where user is in mentors array (by uid)
-            const qMentoredUid = query(collection(db, "classes"), where("mentors", "array-contains", userId));
-            const mentoredUidSnap = await getDocs(qMentoredUid);
-            mentoredUidSnap.forEach(d => docsMap.set(d.id, d));
-
-            // 3) compatibility: classes where mentorEmails contains user email (some records might store email)
-            if (userEmail) {
-                const qMentoredEmail = query(collection(db, "classes"), where("mentorEmails", "array-contains", userEmail));
-                const mentoredEmailSnap = await getDocs(qMentoredEmail);
-                mentoredEmailSnap.forEach(d => docsMap.set(d.id, d));
-            }
+            // Non-admin: ONLY load classes where user is in mentors array
+            const qMentored = query(collection(db, "classes"), where("mentors", "array-contains", userId));
+            const mentoredSnap = await getDocs(qMentored);
+            mentoredSnap.forEach(d => docsMap.set(d.id, d));
         }
 
         classList.innerHTML = '';
@@ -267,11 +237,10 @@ async function loadClasses(userId, userEmail) {
             return;
         }
 
-        // Tạo mảng promises để lấy tên mentor
         const classesWithMentors = [];
         
         for (const [id, docSnap] of docsMap) {
-            const data = docSnap.data ? docSnap.data() : docSnap; // compatibility if stored differently
+            const data = docSnap.data ? docSnap.data() : docSnap;
             classesWithMentors.push({
                 id,
                 data,
@@ -279,24 +248,19 @@ async function loadClasses(userId, userEmail) {
             });
         }
 
-        // Lấy tên của tất cả mentor
-        const mentorPromises = [];
         const allMentorUids = new Set();
-        
         classesWithMentors.forEach(cls => {
             if (cls.mentorUids && cls.mentorUids.length > 0) {
                 cls.mentorUids.forEach(uid => allMentorUids.add(uid));
             }
         });
 
-        // Lấy tên mentor
         const mentorNamesMap = new Map();
         for (const uid of allMentorUids) {
             const name = await getUserName(uid);
             mentorNamesMap.set(uid, name);
         }
 
-        // Render classes với tên mentor
         classesWithMentors.forEach(cls => {
             renderClassCard(cls.id, cls.data, mentorNamesMap);
         });
@@ -307,9 +271,8 @@ async function loadClasses(userId, userEmail) {
     }
 }
 
-// ===== RENDER CLASS CARD ===== (cập nhật để hiển thị tên mentor)
+// ===== RENDER CLASS CARD =====
 function renderClassCard(id, data, mentorNamesMap = new Map()) {
-    // Xác định màu badge dựa trên level
     let badgeColor = 'level-beginner';
     
     if (data.level) {
@@ -324,10 +287,8 @@ function renderClassCard(id, data, mentorNamesMap = new Map()) {
         }
     }
 
-    // Lấy tên người tạo lớp
     const ownerName = data.uid ? (mentorNamesMap.get(data.uid) || data.uid.substring(0, 8) + '...') : 'Unknown';
     
-    // Lấy danh sách tên mentor
     const mentorNames = [];
     if (data.mentors && data.mentors.length > 0) {
         data.mentors.forEach(uid => {
@@ -336,7 +297,6 @@ function renderClassCard(id, data, mentorNamesMap = new Map()) {
         });
     }
 
-    // Tạo HTML hiển thị danh sách mentor (chỉ hiển thị 2 mentor đầu tiên)
     let mentorsHTML = '';
     if (mentorNames.length > 0) {
         const displayMentors = mentorNames.slice(0, 2);
@@ -439,7 +399,6 @@ function updatePreview() {
 }
 
 openAddModalBtn.addEventListener('click', async () => {
-
     if (branchsesData.length === 0) {
         const userConfirm = await showConfirm(
             "⚠️ Bạn chưa có cơ sở nào!\n\n" +
@@ -467,33 +426,32 @@ closeModalBtn.addEventListener('click', () => {
     modal.classList.add('hidden');
 });
 
-// ===== MỞ MODAL SỬA ===== (admin có thể mở mọi lớp)
+// ===== Mở MODAL SỬA =====
 window.openEditModal = async (id) => {
     try {
         let classData = null;
 
         if (currentUserRole === 'admin') {
-            // Admin: lấy trực tiếp document theo id
             const docSnap = await getDoc(doc(db, "classes", id));
             if (docSnap.exists()) classData = docSnap.data();
         } else {
-            // Non-admin: chỉ tìm trong classes của user hiện tại
-            const q = query(collection(db, "classes"), where("uid", "==", auth.currentUser.uid));
-            const querySnapshot = await getDocs(q);
-            querySnapshot.forEach((docSnap) => {
-                if (docSnap.id === id) {
-                    classData = docSnap.data();
+            // Non-admin: check if user is in mentors array
+            const docSnap = await getDoc(doc(db, "classes", id));
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                if (data.mentors && data.mentors.includes(auth.currentUser.uid)) {
+                    classData = data;
                 }
-            });
+            }
         }
 
         if (!classData) {
-            showToast('error', 'Không tìm thấy lớp học!');
+            showToast('error', 'Không tìm thấy lớp học hoặc bạn không có quyền!');
             return;
         }
         
-        // Kiểm tra quyền chỉnh sửa: admin có thể sửa tất cả, mentor chỉ sửa lớp của mình
-        if (currentUserRole !== 'admin' && classData.uid !== auth.currentUser.uid) {
+        // Check edit permission: admin can edit all, mentors can only edit if they're in the mentors array
+        if (currentUserRole !== 'admin' && (!classData.mentors || !classData.mentors.includes(auth.currentUser.uid))) {
             showToast('error', 'Bạn không có quyền chỉnh sửa lớp học này!');
             return;
         }
@@ -502,15 +460,12 @@ window.openEditModal = async (id) => {
         document.getElementById('modalTitle').innerText = "Edit Class";
         document.getElementById('saveClassBtn').innerText = "Update";
 
-        // Điền dữ liệu vào form
         document.getElementById('classId').value = id;
         classbranchsSelect.value = classData.branchs || classData.branchsCode || "";
         classTypeSelect.value = classData.type || "";
         
-        // Cập nhật level options
         classTypeSelect.dispatchEvent(new Event('change'));
         
-        // Đợi một chút để level options được render
         setTimeout(() => {
             classLevelSelect.value = classData.level || "";
             classStartDateInput.value = classData.startDate || "";
@@ -526,6 +481,7 @@ window.openEditModal = async (id) => {
 };
 
 // ===== LƯU CLASS (ADD HOẶC UPDATE) =====
+// Updated: Automatically add creator to mentors array when creating new class
 classForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     
@@ -548,7 +504,6 @@ classForm.addEventListener('submit', async (e) => {
             return;
         }
         
-        // Parse và validate ngày
         const date = parseDateValue(startDateRaw);
         if (!date) {
             showToast('error', 'Ngày bắt đầu không hợp lệ. Vui lòng nhập theo định dạng dd/mm/yyyy hoặc chọn ngày hợp lệ.');
@@ -564,11 +519,9 @@ classForm.addEventListener('submit', async (e) => {
         const typeName = CLASS_TYPE_NAMES[type];
         const levelShort = level.charAt(0);
         
-        // Tìm tên cơ sở
         const branchs = branchsesData.find(c => c.code === branchsCode);
         const branchsName = branchs ? branchs.name : `Cơ sở ${branchsCode}`;
         
-        // Chuẩn hóa startDate lưu vào Firestore ở dạng ISO yyyy-mm-dd
         const isoStartDate = date.toISOString().slice(0, 10);
         
         const fullName = `${branchsName} - ${typeName} ${level} - ${day}/${month}/${year}`;
@@ -580,42 +533,42 @@ classForm.addEventListener('submit', async (e) => {
             branchsName: branchsName,
             type,
             level,
-            // lưu startDate normalized
             startDate: isoStartDate,
             time,
             fullName,
             shortName,
             schedule,
-            // Legacy fields để tương thích
             name: shortName,
             updatedAt: new Date()
         };
 
-        // Chỉ thêm uid nếu không phải admin chỉnh sửa lớp của người khác
         if (isEditing) {
             const id = document.getElementById('classId').value;
             const classDoc = await getDoc(doc(db, "classes", id));
             if (classDoc.exists()) {
                 const existingData = classDoc.data();
-                // Giữ lại uid cũ khi admin chỉnh sửa lớp của người khác
-                if (currentUserRole === 'admin' && existingData.uid && existingData.uid !== auth.currentUser.uid) {
+                // Keep existing uid and mentors when updating
+                if (existingData.uid) {
                     classData.uid = existingData.uid;
-                } else {
-                    classData.uid = auth.currentUser.uid;
+                }
+                if (existingData.mentors) {
+                    classData.mentors = existingData.mentors;
                 }
             }
             
             await updateDoc(doc(db, "classes", id), classData);
             showToast('success', '✅ Cập nhật lớp thành công.');
         } else {
+            // NEW CLASS: Add creator as both uid and in mentors array
             classData.uid = auth.currentUser.uid;
+            classData.mentors = [auth.currentUser.uid]; // Creator becomes first mentor
             classData.createdAt = new Date();
+            
             await addDoc(collection(db, "classes"), classData);
-            showToast('success', '✅ Thêm lớp thành công.');
+            showToast('success', '✅ Thêm lớp thành công. Bạn đã được thêm làm mentor.');
         }
 
         modal.classList.add('hidden');
-        // Reload classes với quyền của người dùng hiện tại
         loadClasses(currentUserRole === 'admin' ? null : auth.currentUser.uid, auth.currentUser.email);
 
     } catch (error) {
@@ -634,11 +587,11 @@ window.deleteClass = async (id) => {
     }
 
     try {
-        // Kiểm tra quyền trước khi xóa
         const classDoc = await getDoc(doc(db, "classes", id));
         if (classDoc.exists()) {
             const classData = classDoc.data();
-            if (currentUserRole !== 'admin' && classData.uid !== auth.currentUser.uid) {
+            // Only admin or mentors of the class can delete
+            if (currentUserRole !== 'admin' && (!classData.mentors || !classData.mentors.includes(auth.currentUser.uid))) {
                 showToast('error', 'Bạn không có quyền xóa lớp học này!');
                 return;
             }
@@ -646,7 +599,6 @@ window.deleteClass = async (id) => {
 
         await deleteDoc(doc(db, "classes", id));
         showToast('success', '✅ Xóa lớp thành công.');
-        // Reload classes với quyền của người dùng hiện tại
         loadClasses(currentUserRole === 'admin' ? null : auth.currentUser.uid, auth.currentUser.email);
     } catch (error) {
         console.error("Error deleting:", error);

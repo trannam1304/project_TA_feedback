@@ -1,4 +1,4 @@
-import { collection, getDocs, doc, setDoc, addDoc, query, where, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { collection, getDocs, doc, setDoc, addDoc, query, where, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { db, auth } from "./common/firebase_config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
@@ -104,6 +104,7 @@ let sessionRequirements = [];
 let strengthsInput = "";
 let improvementsInput = "";
 
+let existingFeedbackId = null; // Track existing feedback for update
 // Lấy tham số từ URL
 const urlParams = new URLSearchParams(window.location.search);
 const preClassId = urlParams.get('classId') || null;
@@ -177,6 +178,69 @@ function showConfirm(message = '', title = 'Xác nhận') {
   });
 }
 
+
+// Load existing feedback for student and session
+async function loadExistingFeedback(studentId, sessionNum) {
+  try {
+    console.log(`🔍 Checking for existing feedback: studentId=${studentId}, session=${sessionNum}`);
+    
+    const feedbacksRef = collection(db, "feedbacks");
+    const q = query(
+      feedbacksRef, 
+      where("studentId", "==", studentId),
+      where("sessionNumber", "==", sessionNum)
+    );
+    
+    const snapshot = await getDocs(q);
+    
+    if (!snapshot.empty) {
+      const feedbackDoc = snapshot.docs[0];
+      const feedbackData = feedbackDoc.data();
+      existingFeedbackId = feedbackDoc.id;
+      
+      console.log('✅ Found existing feedback:', feedbackData);
+      
+      // Load ratings
+      if (feedbackData.ratings) {
+        selectedRatings = { ...feedbackData.ratings };
+      }
+      
+      // Load session requirements ratings
+      if (feedbackData.sessionRequirementsRatings) {
+        sessionRequirementsRatings = { ...feedbackData.sessionRequirementsRatings };
+      }
+      
+      // Load strengths and improvements
+      if (feedbackData.strengths) {
+        const strengthsInput = $('inpStrengths');
+        if (strengthsInput) strengthsInput.value = feedbackData.strengths;
+      }
+      
+      if (feedbackData.improvements) {
+        const improvementsInput = $('inpImprovements');
+        if (improvementsInput) improvementsInput.value = feedbackData.improvements;
+      }
+      
+      // Load AI generated content
+      if (feedbackData.content) {
+        const aiTextarea = $('aiTextarea');
+        const aiResult = $('aiResult');
+        if (aiTextarea) aiTextarea.value = feedbackData.content;
+        if (aiResult) aiResult.classList.remove('hidden');
+      }
+      
+      
+      return true;
+    } else {
+      console.log('ℹ️ No existing feedback found');
+      existingFeedbackId = null;
+      return false;
+    }
+  } catch (error) {
+    console.error('Error loading existing feedback:', error);
+    return false;
+  }
+}
 // Fetch classes
 async function fetchClasses(uid, userEmail) {
   const list = $('classList');
@@ -356,8 +420,16 @@ async function fetchStudents() {
         
         selectedRatings = {};
         sessionRequirementsRatings = {};
+        existingFeedbackId = null;
+        
+        // Clear AI result
+        const aiResult = $('aiResult');
+        const aiTextarea = $('aiTextarea');
+        if (aiResult) aiResult.classList.add('hidden');
+        if (aiTextarea) aiTextarea.value = '';
         
         await loadSessionRequirements();
+        await loadExistingFeedback(selectedStudentId, selectedSessionNum);
         renderRatingCriteria();
       };
       
@@ -709,7 +781,7 @@ safeAddListener($('btnSaveToHistory'), 'click', async () => {
     const strengths = $('inpStrengths')?.value || "";
     const improvements = $('inpImprovements')?.value || "";
     
-    await addDoc(collection(db, "feedbacks"), {
+    const feedbackData = {
       uid: auth.currentUser.uid,
       classId: selectedClassId,
       className: selectedClassName || "Unknown",
@@ -723,19 +795,29 @@ safeAddListener($('btnSaveToHistory'), 'click', async () => {
       improvements: improvements,
       session: selectedSessionId || null,
       sessionNumber: selectedSessionNum || null,
-      createdAt: new Date(),
       updatedAt: new Date(),
       type: "AI Generated with Ratings + Session Requirements",
       status: "completed"
-    });
+    };
     
-    showToast('success', '✅ Đã lưu feedback thành công!');
+    if (existingFeedbackId) {
+      // Update existing feedback
+      const feedbackRef = doc(db, "feedbacks", existingFeedbackId);
+      await updateDoc(feedbackRef, feedbackData);
+      showToast('success', '✅ Đã cập nhật feedback thành công!');
+    } else {
+      // Create new feedback
+      feedbackData.createdAt = new Date();
+      await addDoc(collection(db, "feedbacks"), feedbackData);
+      showToast('success', '✅ Đã lưu feedback thành công!');
+    }
     
     // Clear form after successful save
     setTimeout(() => {
       txt.value = '';
       selectedRatings = {};
       sessionRequirementsRatings = {};
+      existingFeedbackId = null;
       renderRatingCriteria();
       
       // Reset student selection
