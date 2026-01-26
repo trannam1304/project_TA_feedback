@@ -3,6 +3,54 @@ import { collection, getDocs, query, where, orderBy, doc, deleteDoc, getDoc } fr
 import { db, auth } from "./common/firebase_config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
+// INSERT: toast + confirm helpers (same as other files)
+function ensureToastContainer() {
+  let c = document.getElementById('toastContainer');
+  if (!c) {
+    c = document.createElement('div');
+    c.id = 'toastContainer';
+    c.className = 'toast-container';
+    document.body.appendChild(c);
+  }
+  return c;
+}
+
+function showToast(type = 'info', message = '', duration = 4000) {
+  try {
+    const container = ensureToastContainer();
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.innerHTML = `<div class="msg">${message}</div><button class="btn-close" aria-label="Close">&times;</button>`;
+    container.appendChild(t);
+    t.querySelector('.btn-close').addEventListener('click', () => t.remove());
+    if (duration > 0) setTimeout(() => t.remove(), duration);
+    return t;
+  } catch (err) {
+    console.error('showToast error', err);
+    return null;
+  }
+}
+
+function showConfirm(message = '', title = 'Xác nhận') {
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.className = 'confirm-overlay';
+    overlay.innerHTML = `
+      <div class="confirm-box" role="dialog" aria-modal="true" aria-label="${title}">
+        <p>${message.replace(/\n/g,'<br>')}</p>
+        <div class="confirm-actions">
+          <button class="btn btn-cancel" type="button">Hủy</button>
+          <button class="btn btn-ok" type="button">Xác nhận</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    const remove = (val) => { overlay.remove(); resolve(val); };
+    overlay.querySelector('.btn-cancel').addEventListener('click', () => remove(false));
+    overlay.querySelector('.btn-ok').addEventListener('click', () => remove(true));
+  });
+}
+
 // DOM Elements
 const selClass = document.getElementById('filterClass');
 const selStudent = document.getElementById('filterStudent');
@@ -13,7 +61,6 @@ const noDataMsg = document.getElementById('noDataMessage');
 let allHistoryData = []; // Biến chứa dữ liệu
 
 // 1. Check Auth & Load Data
-// Auth check + role-aware data loading (admin xem được tất cả lịch sử)
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
         window.location.href = "login.html";
@@ -23,6 +70,7 @@ onAuthStateChanged(auth, async (user) => {
     try {
         const userDoc = await getDoc(doc(db, "users", user.uid));
         const role = userDoc.exists() ? (userDoc.data().role || "mentor") : "mentor";
+        window.currentUserRole = role; // Lưu role để sử dụng sau
 
         // Nếu admin => truyền null để load tất cả, nếu không thì truyền user.uid
         const scopeUid = role === "admin" ? null : user.uid;
@@ -31,7 +79,6 @@ onAuthStateChanged(auth, async (user) => {
         loadHistoryData(scopeUid);
     } catch (err) {
         console.error("Auth role check error:", err);
-        // Fallback: load only current user's data
         loadClasses(auth.currentUser ? auth.currentUser.uid : null);
         loadHistoryData(auth.currentUser ? auth.currentUser.uid : null);
     }
@@ -45,7 +92,6 @@ async function loadClasses(uid) {
             const q = query(collection(db, "classes"), where("uid", "==", uid));
             snap = await getDocs(q);
         } else {
-            // Admin: load tất cả classes
             snap = await getDocs(collection(db, "classes"));
         }
 
@@ -87,7 +133,6 @@ async function loadHistoryData(uid) {
             const q = query(collection(db, "feedbacks"), where("uid", "==", uid), orderBy("createdAt", "desc"));
             snap = await getDocs(q);
         } else {
-            // Admin: load tất cả feedbacks
             const q = query(collection(db, "feedbacks"), orderBy("createdAt", "desc"));
             snap = await getDocs(q);
         }
@@ -139,11 +184,9 @@ function renderTable(data) {
 
     data.forEach(item => {
         const dateStr = item.createdAt ? new Date(item.createdAt.seconds * 1000).toLocaleDateString('vi-VN') : "N/A";
-        // Cắt ngắn nội dung cho đẹp
         let contentPreview = item.content || "";
         if (contentPreview.length > 50) contentPreview = contentPreview.substring(0, 50) + "...";
 
-        // Thêm hiển thị uid nếu là admin
         const uidDisplay = window.currentUserRole === 'admin' && item.uid ? 
             `<div class="uid-tag">👤 ${item.uid.substring(0, 8)}...</div>` : '';
 
@@ -169,11 +212,8 @@ function renderTable(data) {
     });
 }
 
-// --- 7. CÁC HÀM XỬ LÝ MODAL (GẮN VÀO WINDOW) ---
-
-// Mở Modal
+// 7. Mở Modal với hiển thị ratings
 window.openModal = function (id) {
-    console.log("Opening modal for ID:", id); // Log kiểm tra
     const item = allHistoryData.find(d => d.id === id);
 
     if (!item) {
@@ -181,11 +221,11 @@ window.openModal = function (id) {
         return;
     }
 
-    // Điền dữ liệu vào HTML
+    // Điền dữ liệu cơ bản
     setText('modalStudentName', `Feedback for ${item.studentName || 'Student'}`);
 
     const dateStr = item.createdAt ? new Date(item.createdAt.seconds * 1000).toLocaleDateString('vi-VN') : "N/A";
-    setText('modalMetaInfo', `${item.className || 'Class'} • ${dateStr}`);
+    setText('modalMetaInfo', `${item.className || 'Class'} • Buổi ${item.sessionNumber || 'N/A'} • ${dateStr}`);
 
     setText('modalMainContent', item.content || "No content.");
 
@@ -193,7 +233,7 @@ window.openModal = function (id) {
     const strList = document.getElementById('modalStrengths');
     if (strList) {
         strList.innerHTML = '';
-        if (item.strengths) {
+        if (item.strengths && item.strengths.trim()) {
             item.strengths.split(/[\n,]+/).filter(s => s.trim()).forEach(s => {
                 strList.innerHTML += `<li>${s.trim()}</li>`;
             });
@@ -206,7 +246,7 @@ window.openModal = function (id) {
     const impList = document.getElementById('modalImprovements');
     if (impList) {
         impList.innerHTML = '';
-        if (item.improvements) {
+        if (item.improvements && item.improvements.trim()) {
             item.improvements.split(/[\n,]+/).filter(s => s.trim()).forEach(s => {
                 impList.innerHTML += `<li>${s.trim()}</li>`;
             });
@@ -215,13 +255,83 @@ window.openModal = function (id) {
         }
     }
 
-    // Hiện Modal (Xóa class hidden)
+    // RENDER RATINGS - HIỂN THỊ MỨC ĐỘ CÁC TIÊU CHÍ
+    const ratingsContainer = document.getElementById('modalRatings');
+    if (ratingsContainer) {
+        ratingsContainer.innerHTML = '';
+        
+        // Nếu có ratings (tiêu chí chung)
+        if (item.ratings && Object.keys(item.ratings).length > 0) {
+            const ratingsDiv = document.createElement('div');
+            ratingsDiv.className = 'ratings-section';
+            ratingsDiv.innerHTML = '<h4>📊 Đánh giá tiêu chí chung</h4>';
+            
+            // Danh sách tiêu chí (có thể import từ create-feedback.js hoặc định nghĩa lại)
+            const CRITERIA_NAMES = {
+                'communication': 'Kỹ năng giao tiếp, hợp tác',
+                'problem_solving': 'Kỹ năng giải quyết vấn đề',
+                'computer_skills': 'Kỹ năng sử dụng máy tính',
+                'attitude': 'Thái độ học tập trên lớp',
+                'computational_thinking': 'Tư duy máy tính, tư duy thuật toán',
+                'knowledge': 'Kiến thức đã được học',
+                'creativity': 'Tư duy sáng tạo'
+            };
+            
+            for (const [key, rating] of Object.entries(item.ratings)) {
+                const criterionName = CRITERIA_NAMES[key] || key;
+                const ratingDiv = document.createElement('div');
+                ratingDiv.className = 'rating-item';
+                ratingDiv.innerHTML = `
+                    <div class="rating-label">${criterionName}</div>
+                    <div class="rating-stars">
+                        ${Array.from({length: 5}, (_, i) => 
+                            `<span class="star ${i < rating ? 'active' : ''}">★</span>`
+                        ).join('')}
+                        <span class="rating-value">${rating}/5</span>
+                    </div>
+                `;
+                ratingsDiv.appendChild(ratingDiv);
+            }
+            
+            ratingsContainer.appendChild(ratingsDiv);
+        }
+        
+        // Nếu có session requirements ratings
+        if (item.sessionRequirementsRatings && Object.keys(item.sessionRequirementsRatings).length > 0) {
+            const reqDiv = document.createElement('div');
+            reqDiv.className = 'ratings-section';
+            reqDiv.innerHTML = '<h4>📋 Đánh giá yêu cầu buổi học</h4>';
+            
+            const requirements = item.sessionRequirements || [];
+            for (const [index, rating] of Object.entries(item.sessionRequirementsRatings)) {
+                const reqText = requirements[index] || `Yêu cầu ${parseInt(index) + 1}`;
+                const reqRatingDiv = document.createElement('div');
+                reqRatingDiv.className = 'rating-item';
+                reqRatingDiv.innerHTML = `
+                    <div class="rating-label">${reqText}</div>
+                    <div class="rating-stars">
+                        ${Array.from({length: 5}, (_, i) => 
+                            `<span class="star ${i < rating ? 'active' : ''}" style="color:#F59E0B;">★</span>`
+                        ).join('')}
+                        <span class="rating-value">${rating}/5</span>
+                    </div>
+                `;
+                reqDiv.appendChild(reqRatingDiv);
+            }
+            
+            ratingsContainer.appendChild(reqDiv);
+        }
+        
+        // Nếu không có ratings
+        if (!item.ratings && !item.sessionRequirementsRatings) {
+            ratingsContainer.innerHTML = '<p style="color:#999; text-align:center;">Không có đánh giá chi tiết</p>';
+        }
+    }
+
+    // Hiện Modal
     const modal = document.getElementById('viewModal');
     if (modal) {
         modal.classList.remove('hidden');
-        console.log("Modal displayed!");
-    } else {
-        console.error("Error: Không tìm thấy element id='viewModal' trong HTML!");
     }
 };
 
@@ -238,6 +348,7 @@ if (btnClose) {
         document.getElementById('viewModal').classList.add('hidden');
     };
 }
+
 // Đóng khi click ra ngoài
 const modalOverlay = document.getElementById('viewModal');
 if (modalOverlay) {
@@ -246,20 +357,25 @@ if (modalOverlay) {
     }
 }
 
-// Hàm Copy
+// Hàm Copy với toast
 window.copyToClipboard = function () {
     const text = document.getElementById('modalMainContent').innerText;
-    navigator.clipboard.writeText(text).then(() => alert("Copied!"));
+    navigator.clipboard.writeText(text).then(() => {
+        showToast('success', 'Copied to clipboard!');
+    });
 };
 
-// Hàm Xóa
+// Hàm Xóa với confirm và toast
 window.deleteItem = async function (id) {
-    if (confirm("Delete this feedback?")) {
+    if (await showConfirm("Bạn có chắc muốn xóa feedback này?")) {
         try {
             await deleteDoc(doc(db, "feedbacks", id));
             allHistoryData = allHistoryData.filter(i => i.id !== id);
             applyFilters();
-        } catch (e) { alert(e.message); }
+            showToast('success', '✅ Đã xóa feedback thành công.');
+        } catch (e) {
+            showToast('error', `❌ Lỗi khi xóa: ${e.message || 'Vui lòng thử lại.'}`);
+        }
     }
 };
 

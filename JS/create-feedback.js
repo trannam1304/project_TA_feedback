@@ -5,7 +5,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/fi
 console.log("create-feedback.js loaded - Rating System with AI + Session Requirements");
 
 
-const GEMINI_API_KEY = "AIzaSyDtMdiRnsfa_hnnIY8tmcg7bR68u-Xbq8Q";
+const GEMINI_API_KEY = "AIzaSyBGvnGUjtM5Z8lhnE9axEhtcgzd-kSoSds";
 const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent";
 
 
@@ -110,6 +110,53 @@ const btnNext = $('btnNext');
 const btnPrev = $('btnPrev');
 function safeAddListener(el, evt, fn) { if (!el) return; el.addEventListener(evt, fn); }
 
+// ADD: toast + confirm helpers (paste near top of the file)
+function ensureToastContainer() {
+  let c = document.getElementById('toastContainer');
+  if (!c) {
+    c = document.createElement('div');
+    c.id = 'toastContainer';
+    c.className = 'toast-container';
+    document.body.appendChild(c);
+  }
+  return c;
+}
+
+function showToast(type = 'info', message = '', duration = 4000) {
+  try {
+    const container = ensureToastContainer();
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.innerHTML = `<div class="msg">${message}</div><button class="btn-close" aria-label="Close">&times;</button>`;
+    container.appendChild(t);
+    t.querySelector('.btn-close').addEventListener('click', () => t.remove());
+    if (duration > 0) setTimeout(() => t.remove(), duration);
+    return t;
+  } catch (err) {
+    console.error('showToast error', err);
+    return null;
+  }
+}
+
+function showConfirm(message = '', title = 'Xác nhận') {
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.className = 'confirm-overlay';
+    overlay.innerHTML = `
+      <div class="confirm-box" role="dialog" aria-modal="true" aria-label="${title}">
+        <p>${message.replace(/\n/g,'<br>')}</p>
+        <div class="confirm-actions">
+          <button class="btn btn-cancel" type="button">Hủy</button>
+          <button class="btn btn-ok" type="button">Xác nhận</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    const remove = (val) => { overlay.remove(); resolve(val); };
+    overlay.querySelector('.btn-cancel').addEventListener('click', () => remove(false));
+    overlay.querySelector('.btn-ok').addEventListener('click', () => remove(true));
+  });
+}
 
 onAuthStateChanged(auth, (user) => {
   if (user) {
@@ -412,7 +459,7 @@ async function callGeminiAPI(prompt) {
           temperature: 0.7,
           topK: 40,
           topP: 0.95,
-          maxOutputTokens: 1800,
+          maxOutputTokens: 2500,
         }
       })
     });
@@ -445,14 +492,14 @@ async function callGeminiAPI(prompt) {
 
 safeAddListener($('btnGenerateAI'), 'click', async () => {
   if (!selectedStudentId) {
-    alert("Vui lòng chọn học sinh!");
+    showToast('warn', 'Vui lòng chọn học sinh!');
     return;
   }
   
   // Check if all criteria are rated
   const unratedCriteria = CRITERIA.filter(c => !selectedRatings[c.id]);
   if (unratedCriteria.length > 0) {
-    alert(`Vui lòng đánh giá đầy đủ tất cả tiêu chí!\n\nChưa đánh giá: ${unratedCriteria.map(c => c.name).join(', ')}`);
+    showToast('warn', `Vui lòng đánh giá đầy đủ tất cả tiêu chí!\n\nChưa đánh giá: ${unratedCriteria.map(c => c.name).join(', ')}`);
     return;
   }
   
@@ -460,7 +507,7 @@ safeAddListener($('btnGenerateAI'), 'click', async () => {
   if (sessionRequirements.length > 0) {
     const unratedReqs = sessionRequirements.filter((_, index) => !sessionRequirementsRatings[index]);
     if (unratedReqs.length > 0) {
-      alert(`Vui lòng đánh giá đầy đủ tất cả yêu cầu buổi học!\n\nChưa đánh giá: ${unratedReqs.length} yêu cầu`);
+      showToast('warn', `Vui lòng đánh giá đầy đủ tất cả yêu cầu buổi học!\n\nChưa đánh giá: ${unratedReqs.length} yêu cầu`);
       return;
     }
   }
@@ -538,7 +585,7 @@ CHỈ VIẾT NHẬN XÉT, KHÔNG LỜI THỪA:`;
     if (txt) {
       txt.value = `❌ Lỗi khi tạo feedback: ${error.message}\n\nVui lòng thử lại sau hoặc kiểm tra console (F12).`;
     }
-    alert(`⚠️ Không thể tạo feedback!\n\nLỗi: ${error.message}`);
+    showToast('error', `Không thể tạo feedback: ${error.message}`);
   } finally {
     btn.textContent = originalText;
     btn.disabled = false;
@@ -549,12 +596,12 @@ CHỈ VIẾT NHẬN XÉT, KHÔNG LỜI THỪA:`;
 safeAddListener($('btnSaveToHistory'), 'click', async () => {
   const txt = $('aiTextarea');
   if (!txt || !txt.value) {
-    alert("Feedback trống!");
+    showToast('error', 'Feedback trống!');
     return;
   }
   
   if (!selectedClassId || !selectedStudentId) {
-    alert("Thiếu thông tin lớp hoặc học sinh!");
+    showToast('error', 'Thiếu thông tin lớp hoặc học sinh!');
     return;
   }
   
@@ -567,28 +614,28 @@ safeAddListener($('btnSaveToHistory'), 'click', async () => {
     const strengths = $('inpStrengths')?.value || "";
     const improvements = $('inpImprovements')?.value || "";
     
-    await addDoc(collection(db, "feedbacks"), {
-      uid: auth.currentUser.uid,
-      classId: selectedClassId,
-      className: selectedClassName || "Unknown",
-      studentId: selectedStudentId,
-      studentName: selectedStudentName || "Unknown",
-      content: txt.value,
-      ratings: selectedRatings,
-      sessionRequirementsRatings: sessionRequirementsRatings,
-      sessionRequirements: sessionRequirements,
-      strengths: strengths,
-      improvements: improvements,
-      session: selectedSessionId || null,
-      sessionNumber: selectedSessionNum || null,
-      createdAt: new Date(),
-      type: "AI Generated with Ratings + Session Requirements"
-    });
+  await addDoc(collection(db, "feedbacks"), {
+    uid: auth.currentUser.uid,
+    classId: selectedClassId,
+    className: selectedClassName || "Unknown",
+    studentId: selectedStudentId,
+    studentName: selectedStudentName || "Unknown",
+    content: txt.value,
+    ratings: selectedRatings,           // ← Đã lưu ratings của 7 tiêu chí
+    sessionRequirementsRatings: sessionRequirementsRatings, // ← Đã lưu ratings yêu cầu buổi học
+    sessionRequirements: sessionRequirements, // ← Đã lưu danh sách yêu cầu
+    strengths: strengths,
+    improvements: improvements,
+    session: selectedSessionId || null,
+    sessionNumber: selectedSessionNum || null,
+    createdAt: new Date(),
+    type: "AI Generated with Ratings + Session Requirements"
+  });
     
-    alert('✅ Đã lưu thành công!');
-    window.location.href = 'history.html';
+    showToast('success', '✅ Đã lưu thành công!');
+
   } catch (err) {
-    alert(`Lỗi: ${err.message}`);
+    showToast('error', `Lỗi: ${err.message}`);
     console.error(err);
     btn.textContent = orig;
     btn.disabled = false;
@@ -599,14 +646,14 @@ safeAddListener($('btnSaveToHistory'), 'click', async () => {
 safeAddListener(btnNext, 'click', async () => {
   if (currentStep === 1) {
     if (!selectedClassId) {
-      alert("Vui lòng chọn lớp!");
+      showToast('warn', 'Vui lòng chọn lớp!');
       return;
     }
     currentStep = 2;
     renderSessionSelection();
   } else if (currentStep === 2) {
     if (!selectedSessionNum) {
-      alert("Vui lòng chọn buổi học!");
+      showToast('warn', 'Vui lòng chọn buổi học!');
       return;
     }
     currentStep = 3;

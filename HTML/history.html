@@ -10,6 +10,127 @@
     <link rel="stylesheet" href="../CSS/style.css" />
     <link rel="stylesheet" href="../CSS/dashboard.css" />
     <link rel="stylesheet" href="../CSS/history.css" />
+    <style>
+      /* Ratings styles */
+      .ratings-container {
+        margin-bottom: 25px;
+      }
+      
+      .ratings-section {
+        background: #f9fafb;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+        border-left: 4px solid #8B5CF6;
+      }
+      
+      .ratings-section h4 {
+        margin: 0 0 15px 0;
+        color: #1f2937;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      
+      .rating-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid #e5e7eb;
+      }
+      
+      .rating-item:last-child {
+        border-bottom: none;
+      }
+      
+      .rating-label {
+        flex: 1;
+        font-size: 14px;
+        color: #4b5563;
+      }
+      
+      .rating-stars {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      
+      .star {
+        font-size: 18px;
+        color: #d1d5db;
+      }
+      
+      .star.active {
+        color: #8B5CF6;
+      }
+      
+      .star.yellow.active {
+        color: #F59E0B;
+      }
+      
+      .rating-value {
+        margin-left: 10px;
+        font-weight: 600;
+        color: #1f2937;
+        font-size: 14px;
+        min-width: 40px;
+        text-align: right;
+      }
+      
+      /* Toast container */
+      #toastContainer {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      
+      .toast {
+        background: white;
+        border-radius: 8px;
+        padding: 12px 16px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        border-left: 4px solid #3b82f6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        min-width: 300px;
+        animation: slideIn 0.3s ease;
+      }
+      
+      .toast.success {
+        border-left-color: #10b981;
+      }
+      
+      .toast.error {
+        border-left-color: #ef4444;
+      }
+      
+      .toast.warn {
+        border-left-color: #f59e0b;
+      }
+      
+      .toast .msg {
+        flex: 1;
+      }
+      
+      .toast .btn-close {
+        background: none;
+        border: none;
+        font-size: 20px;
+        cursor: pointer;
+        color: #9ca3af;
+        padding: 0 0 0 10px;
+      }
+      
+      @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+    </style>
   </head>
 
   <body>
@@ -22,12 +143,9 @@
 
         <nav>
           <a href="dashboards.html" class="nav-item">Dashboard</a>
-
-          <!-- Top-level pages (not children of Classes) -->
           <a href="create-feedback.html" class="nav-item">Create Feedback</a>
           <a href="history.html" class="nav-item active">History</a>
 
-          <!-- Admin dropdown (admin-only) -->
           <div class="nav-parent admin-only" style="display:none">
             <a href="#" class="nav-link">Admin ▾</a>
             <div class="nav-children">
@@ -38,7 +156,6 @@
             </div>
           </div>
 
-          <!-- Classes dropdown (only class-related links) -->
           <div class="nav-parent">
             <a href="#" class="nav-link">Classes ▾</a>
             <div class="nav-children">
@@ -122,16 +239,19 @@
       </main>
     </div>
 
+    <!-- Updated Modal with Ratings Section -->
     <div id="viewModal" class="modal-overlay hidden">
       <div class="modal-card">
         <div class="modal-header">
           <h2 id="modalStudentName">Feedback Detail</h2>
-          <button class="btn-copy" onclick="copyToClipboard()">
-            <span class="material-symbols-outlined" style="font-size: 16px"
-              >content_copy</span
-            >
-            Copy
-          </button>
+          <div class="modal-header-actions">
+            <button class="btn-copy" onclick="copyToClipboard()">
+              <span class="material-symbols-outlined" style="font-size: 16px">
+                content_copy
+              </span>
+              Copy
+            </button>
+          </div>
         </div>
 
         <div class="modal-meta">
@@ -143,6 +263,12 @@
         </div>
 
         <div class="modal-scroll-content">
+          <!-- Ratings Section (NEW) -->
+          <div class="section-block">
+            <label>Detailed Ratings</label>
+            <div class="ratings-container" id="modalRatings"></div>
+          </div>
+
           <div class="section-block">
             <label>Feedback Content</label>
             <div class="content-box" id="modalMainContent">...</div>
@@ -164,6 +290,7 @@
         </div>
       </div>
     </div>
+
     <script type="module" src="../JS/history.js"></script>
     <script type="module" src="../JS/user-profile.js"></script>
     <script type="module" src="../JS/sidebar.js"></script>
