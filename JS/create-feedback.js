@@ -4,7 +4,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/fi
 
 console.log("create-feedback.js loaded - Rating System with AI + Session Requirements");
 
-const GEMINI_API_KEY = "AIzaSyABs_-CuYYu6iPUikSqVVy_xMUvBpQdmY4";
+const GEMINI_API_KEY = "AIzaSyCsUk_xT3AYEILWBJ_TgJyjVCPkSC9ycsM";
 const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent";
 
 // Tiêu chí đánh giá
