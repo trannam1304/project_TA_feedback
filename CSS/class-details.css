@@ -331,3 +331,263 @@
     color: #6b7280;
     margin-top: 4px;
 }
+.section-tabs {
+        display: flex;
+        gap: 8px;
+        margin: 20px 0;
+        border-bottom: 1px solid #e5e7eb;
+        padding-bottom: 10px;
+      }
+      
+      .tab-btn {
+        padding: 10px 20px;
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        color: #6b7280;
+        border-radius: 6px;
+        transition: all 0.2s;
+      }
+      
+      .tab-btn:hover {
+        background: #f3f4f6;
+        color: #374151;
+      }
+      
+      .tab-btn.active {
+        background: #4f46e5;
+        color: white;
+      }
+      
+      .tab-content {
+        display: none;
+      }
+      
+      .tab-content.active {
+        display: block;
+      }
+      
+      .mentor-list-container {
+        background: white;
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+        margin-top: 20px;
+        overflow: hidden;
+      }
+      
+      .mentor-list-header {
+        display: grid;
+        grid-template-columns: 2fr 2fr 1fr;
+        padding: 16px 20px;
+        background: #f9fafb;
+        font-weight: 600;
+        color: #374151;
+        border-bottom: 1px solid #e5e7eb;
+      }
+      
+      .mentor-list-body {
+        min-height: 100px;
+      }
+      
+      .mentor-item {
+        display: grid;
+        grid-template-columns: 2fr 2fr 1fr;
+        padding: 16px 20px;
+        border-bottom: 1px solid #f3f4f6;
+        align-items: center;
+      }
+      
+      .mentor-item:last-child {
+        border-bottom: none;
+      }
+      
+      .mentor-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #4f46e5;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        margin-right: 12px;
+      }
+      
+      .mentor-info {
+        display: flex;
+        align-items: center;
+      }
+      
+      .empty-mentors {
+        text-align: center;
+        padding: 40px 20px;
+        color: #9ca3af;
+      }
+      
+      .remove-mentor-btn {
+        background: none;
+        border: none;
+        color: #ef4444;
+        cursor: pointer;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 14px;
+        transition: background 0.2s;
+      }
+      
+      .remove-mentor-btn:hover {
+        background: #fee2e2;
+      }
+
+      /* ATTENDANCE TABLE STYLES */
+      .student-attendance-container {
+        margin-top: 24px;
+        background: white;
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+        overflow: hidden;
+      }
+
+      .attendance-header {
+        padding: 16px 20px;
+        background: #f9fafb;
+        border-bottom: 1px solid #e5e7eb;
+      }
+
+      .attendance-header h3 {
+        margin: 0;
+        font-size: 16px;
+        color: #374151;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .attendance-scroll-wrapper {
+        overflow-x: auto;
+        padding: 8px;
+      }
+
+      .attendance-table {
+        border-collapse: collapse;
+        min-width: 1000px;
+        width: 100%;
+      }
+
+      .attendance-table th {
+        padding: 12px 8px;
+        background: #f8fafc;
+        border-bottom: 2px solid #e5e7eb;
+        font-weight: 600;
+        color: #374151;
+        text-align: center;
+        white-space: nowrap;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+
+      .attendance-table th:first-child {
+        position: sticky;
+        left: 0;
+        background: #f8fafc;
+        z-index: 20;
+        border-right: 1px solid #e5e7eb;
+      }
+
+      .attendance-table td {
+        padding: 8px;
+        border-bottom: 1px solid #f3f4f6;
+        text-align: center;
+        vertical-align: middle;
+      }
+
+      .attendance-table td:first-child {
+        position: sticky;
+        left: 0;
+        background: white;
+        z-index: 5;
+        border-right: 1px solid #f3f4f6;
+      }
+
+      .student-name-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 12px;
+        min-width: 200px;
+      }
+
+      .student-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #4f46e5;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        flex-shrink: 0;
+      }
+
+      .attendance-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        min-width: 80px;
+        border: 1px solid transparent;
+      }
+
+      .attendance-badge:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      }
+
+      .badge-present {
+        background: #ecfdf5;
+        color: #065f46;
+        border-color: #bbf7d0;
+      }
+
+      .badge-late {
+        background: #fef3c7;
+        color: #92400e;
+        border-color: #fde68a;
+      }
+
+      .badge-absent {
+        background: #fee2e2;
+        color: #b91c1c;
+        border-color: #fecaca;
+      }
+
+      .badge-unknown {
+        background: #f3f4f6;
+        color: #6b7280;
+        border-color: #e5e7eb;
+      }
+
+      .badge-absent:hover {
+        background: #fecaca;
+      }
+
+      .badge-present:hover {
+        background: #bbf7d0;
+      }
+
+      .badge-late:hover {
+        background: #fde68a;
+      }
+
+      .no-attendance {
+        padding: 40px 20px;
+        text-align: center;
+        color: #9ca3af;
+      }

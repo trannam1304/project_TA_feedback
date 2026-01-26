@@ -4,11 +4,10 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/fi
 
 console.log("create-feedback.js loaded - Rating System with AI + Session Requirements");
 
-
 const GEMINI_API_KEY = "AIzaSyABs_-CuYYu6iPUikSqVVy_xMUvBpQdmY4";
 const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent";
 
-
+// Tiêu chí đánh giá
 const CRITERIA = [
   {
     id: 'communication',
@@ -105,18 +104,29 @@ let sessionRequirements = [];
 let strengthsInput = "";
 let improvementsInput = "";
 
+// Lấy tham số từ URL
+const urlParams = new URLSearchParams(window.location.search);
+const preClassId = urlParams.get('classId') || null;
+const preStudentId = urlParams.get('studentId') || null;
+const preSessionNum = urlParams.get('session') ? Number(urlParams.get('session')) : null;
+
 const $ = id => document.getElementById(id);
 const btnNext = $('btnNext');
 const btnPrev = $('btnPrev');
-function safeAddListener(el, evt, fn) { if (!el) return; el.addEventListener(evt, fn); }
 
-// ADD: toast + confirm helpers (paste near top of the file)
+function safeAddListener(el, evt, fn) { 
+  if (!el) return; 
+  el.addEventListener(evt, fn); 
+}
+
+// Toast helper functions
 function ensureToastContainer() {
   let c = document.getElementById('toastContainer');
   if (!c) {
     c = document.createElement('div');
     c.id = 'toastContainer';
     c.className = 'toast-container';
+    c.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px;';
     document.body.appendChild(c);
   }
   return c;
@@ -127,6 +137,12 @@ function showToast(type = 'info', message = '', duration = 4000) {
     const container = ensureToastContainer();
     const t = document.createElement('div');
     t.className = `toast ${type}`;
+    t.style.cssText = 'background: white; border-radius: 8px; padding: 12px 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border-left: 4px solid #3b82f6; display: flex; justify-content: space-between; align-items: center; min-width: 300px; animation: slideIn 0.3s ease;';
+    
+    if (type === 'success') t.style.borderLeftColor = '#10b981';
+    else if (type === 'error') t.style.borderLeftColor = '#ef4444';
+    else if (type === 'warn') t.style.borderLeftColor = '#f59e0b';
+    
     t.innerHTML = `<div class="msg">${message}</div><button class="btn-close" aria-label="Close">&times;</button>`;
     container.appendChild(t);
     t.querySelector('.btn-close').addEventListener('click', () => t.remove());
@@ -142,15 +158,18 @@ function showConfirm(message = '', title = 'Xác nhận') {
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
     overlay.className = 'confirm-overlay';
+    overlay.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 10000;';
+    
     overlay.innerHTML = `
-      <div class="confirm-box" role="dialog" aria-modal="true" aria-label="${title}">
+      <div class="confirm-box" role="dialog" aria-modal="true" aria-label="${title}" style="background: white; padding: 24px; border-radius: 12px; max-width: 400px; width: 90%; box-shadow: 0 20px 40px rgba(0,0,0,0.2);">
         <p>${message.replace(/\n/g,'<br>')}</p>
-        <div class="confirm-actions">
-          <button class="btn btn-cancel" type="button">Hủy</button>
-          <button class="btn btn-ok" type="button">Xác nhận</button>
+        <div class="confirm-actions" style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px;">
+          <button class="btn btn-cancel" type="button" style="padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-weight: 500; background: #f3f4f6; color: #4b5563;">Hủy</button>
+          <button class="btn btn-ok" type="button" style="padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-weight: 500; background: #ef4444; color: white;">Xác nhận</button>
         </div>
       </div>
     `;
+    
     document.body.appendChild(overlay);
     const remove = (val) => { overlay.remove(); resolve(val); };
     overlay.querySelector('.btn-cancel').addEventListener('click', () => remove(false));
@@ -158,66 +177,102 @@ function showConfirm(message = '', title = 'Xác nhận') {
   });
 }
 
-onAuthStateChanged(auth, (user) => {
-  if (user) {
-    // pass both uid and email so mentors can find classes assigned to them by uid or email
-    fetchClasses(user.uid, user.email);
-    renderSessionSelection();
-    updateWizardUI();
-  } else {
-    window.location.href = "login.html";
-  }
-});
-
-
+// Fetch classes
 async function fetchClasses(uid, userEmail) {
   const list = $('classList');
   if (!list) return;
   list.innerHTML = 'Loading classes...';
+  
   try {
-    // gather classes from different queries and merge to avoid duplicates
     const docsMap = new Map();
 
     // 1) classes owned by user
     const qOwner = query(collection(db, "classes"), where("uid", "==", uid));
     const snapOwner = await getDocs(qOwner);
-    snapOwner.forEach(d => docsMap.set(d.id, d));
+    snapOwner.forEach(d => docsMap.set(d.id, { ...d.data(), id: d.id }));
 
     // 2) classes where user is listed as mentor by uid
     const qMentorUid = query(collection(db, "classes"), where("mentors", "array-contains", uid));
     const snapMentorUid = await getDocs(qMentorUid);
-    snapMentorUid.forEach(d => docsMap.set(d.id, d));
+    snapMentorUid.forEach(d => docsMap.set(d.id, { ...d.data(), id: d.id }));
 
-    // 3) compatibility: classes where mentorEmails contains user email (if legacy data)
+    // 3) compatibility: classes where mentorEmails contains user email
     if (userEmail) {
       const qMentorEmail = query(collection(db, "classes"), where("mentorEmails", "array-contains", userEmail));
       const snapMentorEmail = await getDocs(qMentorEmail);
-      snapMentorEmail.forEach(d => docsMap.set(d.id, d));
+      snapMentorEmail.forEach(d => docsMap.set(d.id, { ...d.data(), id: d.id }));
     }
 
     list.innerHTML = '';
-    if (docsMap.size === 0) { list.innerHTML = "<p>No classes found.</p>"; return; }
+    if (docsMap.size === 0) { 
+      list.innerHTML = "<p>No classes found.</p>"; 
+      return; 
+    }
 
-    // render merged unique classes
-    docsMap.forEach((docSnap) => {
-      const data = docSnap.data() || {};
+    // Render classes
+    Array.from(docsMap.values()).forEach(classData => {
       const div = document.createElement('div');
       div.className = 'selection-card';
+      div.dataset.id = classData.id;
       div.innerHTML = `
-        <div class="avatar-circle">${data.name ? data.name.charAt(0) : 'C'}</div>
-        <div><strong>${data.name || 'Unnamed'}</strong><br><small>${data.level || ''}</small></div>
+        <div class="avatar-circle">${classData.name ? classData.name.charAt(0) : 'C'}</div>
+        <div>
+          <strong>${classData.name || 'Unnamed'}</strong>
+          <br>
+          <small>${classData.level || ''} • ${classData.type || ''}</small>
+        </div>
       `;
+      
       div.onclick = () => {
         document.querySelectorAll('#classList .selection-card').forEach(c => c.classList.remove('selected'));
         div.classList.add('selected');
-        selectedClassId = docSnap.id;
-        selectedClassName = data.name || "";
-        selectedClassType = data.type || "";
-        selectedClassLevel = data.level || "";
+        selectedClassId = classData.id;
+        selectedClassName = classData.name || "";
+        selectedClassType = classData.type || "";
+        selectedClassLevel = classData.level || "";
         if (btnNext) btnNext.disabled = false;
       };
+      
       list.appendChild(div);
     });
+
+    // Auto-select class from URL parameter
+    if (preClassId && docsMap.has(preClassId)) {
+      const preDiv = list.querySelector(`.selection-card[data-id="${preClassId}"]`);
+      if (preDiv) {
+        preDiv.click();
+        
+        // Auto-navigate through steps
+        setTimeout(() => {
+          if (btnNext && !btnNext.disabled) {
+            btnNext.click(); // Go to step 2
+            
+            // Auto-select session
+            setTimeout(() => {
+              if (preSessionNum) {
+                const sessionBoxes = document.querySelectorAll('#sessionSelection .session-box');
+                if (sessionBoxes.length >= preSessionNum) {
+                  const sessionBox = sessionBoxes[preSessionNum - 1];
+                  if (sessionBox) {
+                    sessionBox.click();
+                    
+                    // Go to step 3
+                    setTimeout(() => {
+                      if (btnNext && !btnNext.disabled) {
+                        btnNext.click(); // Go to step 3
+                        
+                        
+                        // STOP HERE - Let user fill Strengths/Improvements manually
+                      }
+                    }, 500);
+                  }
+                }
+              }
+            }, 500);
+          }
+        }, 300);
+      }
+    }
 
   } catch (err) {
     console.error('fetchClasses error', err);
@@ -225,7 +280,7 @@ async function fetchClasses(uid, userEmail) {
   }
 }
 
-/* STEP 2: render 14 session boxes */
+// Render session selection
 function renderSessionSelection() {
   const container = $('sessionSelection');
   if (!container) return;
@@ -234,7 +289,10 @@ function renderSessionSelection() {
   for (let i = 1; i <= 14; i++) {
     const box = document.createElement('div');
     box.className = 'session-box';
+    box.dataset.session = i;
+    
     if (selectedSessionNum === i) box.classList.add('selected');
+    
     box.innerHTML = `<span>Buổi ${i}</span>`;
     box.onclick = () => {
       selectedSessionNum = i;
@@ -243,11 +301,12 @@ function renderSessionSelection() {
       box.classList.add('selected');
       if (btnNext) btnNext.disabled = false;
     };
+    
     container.appendChild(box);
   }
 }
 
-/* STEP 4: fetch students */
+// Fetch students
 async function fetchStudents() {
   const list = $('studentList');
   if (!list) return;
@@ -261,16 +320,25 @@ async function fetchStudents() {
   try {
     const snapshot = await getDocs(collection(db, "classes", selectedClassId, "students"));
     list.innerHTML = '';
-    if (snapshot.empty) { list.innerHTML = "<p>No students in this class.</p>"; return; }
+    
+    if (snapshot.empty) { 
+      list.innerHTML = "<p>No students in this class.</p>"; 
+      return; 
+    }
     
     snapshot.forEach(docSnap => {
       const data = docSnap.data() || {};
       const div = document.createElement('div');
       div.className = 'selection-card';
+      div.dataset.id = docSnap.id;
       div.innerHTML = `
         <div class="avatar-circle" style="background:#F472B6">${data.name ? data.name.charAt(0) : 'S'}</div>
-        <div><strong>${data.name || 'Unnamed Student'}</strong></div>
+        <div>
+          <strong>${data.name || 'Unnamed Student'}</strong>
+          ${data.note ? `<br><small style="color:#6b7280">${data.note}</small>` : ''}
+        </div>
       `;
+      
       div.onclick = async () => {
         document.querySelectorAll('#studentList .selection-card').forEach(c => c.classList.remove('selected'));
         div.classList.add('selected');
@@ -292,15 +360,27 @@ async function fetchStudents() {
         await loadSessionRequirements();
         renderRatingCriteria();
       };
+      
       list.appendChild(div);
     });
+
+    // Auto-select student from URL parameter
+    if (preStudentId) {
+      setTimeout(() => {
+        const studentDiv = list.querySelector(`.selection-card[data-id="${preStudentId}"]`);
+        if (studentDiv) {
+          studentDiv.click();
+        }
+      }, 800);
+    }
+
   } catch (err) {
     console.error('fetchStudents error', err);
     list.innerHTML = `<p>Error loading students: ${err.message}</p>`;
   }
 }
 
-
+// Load session requirements
 async function loadSessionRequirements() {
   sessionRequirements = [];
   
@@ -326,7 +406,7 @@ async function loadSessionRequirements() {
   }
 }
 
-/* Render rating criteria */
+// Render rating criteria
 function renderRatingCriteria() {
   const container = $('criteriaContainer');
   if (!container) return;
@@ -337,26 +417,28 @@ function renderRatingCriteria() {
   CRITERIA.forEach(criterion => {
     const criterionDiv = document.createElement('div');
     criterionDiv.className = 'criterion-item';
-    criterionDiv.style.cssText = 'margin-bottom: 30px; padding: 20px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e7eb;';
     
     const nameDiv = document.createElement('div');
-    nameDiv.style.cssText = 'font-weight: 600; margin-bottom: 15px; color: #1f2937;';
+    nameDiv.style.cssText = 'font-weight: 600; margin-bottom: 15px; color: #1f2937; font-size: 16px;';
     nameDiv.textContent = criterion.name;
     criterionDiv.appendChild(nameDiv);
     
     const ratingDiv = document.createElement('div');
-    ratingDiv.style.cssText = 'display: flex; gap: 10px; margin-bottom: 15px;';
+    ratingDiv.style.cssText = 'display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;';
     
     for (let i = 1; i <= 5; i++) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = i;
       btn.className = 'rating-btn';
+      btn.dataset.criterion = criterion.id;
+      btn.dataset.rating = i;
+      
       btn.style.cssText = `
         width: 50px; height: 50px; border-radius: 50%; 
         border: 2px solid #d1d5db; background: white; 
         cursor: pointer; font-size: 16px; font-weight: 600;
-        transition: all 0.2s;
+        transition: all 0.2s; display: flex; align-items: center; justify-content: center;
       `;
       
       if (selectedRatings[criterion.id] === i) {
@@ -393,7 +475,14 @@ function renderRatingCriteria() {
   if (sessionRequirements.length > 0) {
     const reqHeader = document.createElement('div');
     reqHeader.style.cssText = 'margin-top: 40px; margin-bottom: 20px; padding: 15px; background: #f0f9ff; border-left: 4px solid #3b82f6; border-radius: 8px;';
-    reqHeader.innerHTML = `<h3 style="margin: 0; color: #1e40af; font-size: 18px;">📋 Yêu cầu buổi học ${selectedSessionNum}</h3>`;
+    reqHeader.innerHTML = `
+      <h3 style="margin: 0; color: #1e40af; font-size: 18px;">
+        📋 Yêu cầu buổi học ${selectedSessionNum}
+        <span style="font-size: 14px; color: #6b7280; font-weight: normal;">
+          (Class: ${selectedClassType} - ${selectedClassLevel})
+        </span>
+      </h3>
+    `;
     container.appendChild(reqHeader);
     
     sessionRequirements.forEach((requirement, index) => {
@@ -402,23 +491,26 @@ function renderRatingCriteria() {
       reqDiv.style.cssText = 'margin-bottom: 30px; padding: 20px; background: #fffbeb; border-radius: 8px; border: 1px solid #fde68a;';
       
       const nameDiv = document.createElement('div');
-      nameDiv.style.cssText = 'font-weight: 600; margin-bottom: 15px; color: #92400e;';
+      nameDiv.style.cssText = 'font-weight: 600; margin-bottom: 15px; color: #92400e; font-size: 15px;';
       nameDiv.textContent = `${index + 1}. ${requirement}`;
       reqDiv.appendChild(nameDiv);
       
       const ratingDiv = document.createElement('div');
-      ratingDiv.style.cssText = 'display: flex; gap: 10px;';
+      ratingDiv.style.cssText = 'display: flex; gap: 10px; flex-wrap: wrap;';
       
       for (let i = 1; i <= 5; i++) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.textContent = i;
         btn.className = 'rating-btn';
+        btn.dataset.requirement = index;
+        btn.dataset.rating = i;
+        
         btn.style.cssText = `
           width: 50px; height: 50px; border-radius: 50%; 
           border: 2px solid #d1d5db; background: white; 
           cursor: pointer; font-size: 16px; font-weight: 600;
-          transition: all 0.2s;
+          transition: all 0.2s; display: flex; align-items: center; justify-content: center;
         `;
         
         if (sessionRequirementsRatings[index] === i) {
@@ -439,6 +531,7 @@ function renderRatingCriteria() {
   }
 }
 
+// Show rating comment
 function showRatingComment(criterion, rating) {
   const commentDiv = $(`comment-${criterion.id}`);
   if (commentDiv) {
@@ -447,7 +540,7 @@ function showRatingComment(criterion, rating) {
   }
 }
 
-/* Generate AI Feedback */
+// Call Gemini API
 async function callGeminiAPI(prompt) {
   try {
     const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
@@ -490,6 +583,7 @@ async function callGeminiAPI(prompt) {
   }
 }
 
+// Generate AI Feedback
 safeAddListener($('btnGenerateAI'), 'click', async () => {
   if (!selectedStudentId) {
     showToast('warn', 'Vui lòng chọn học sinh!');
@@ -499,7 +593,8 @@ safeAddListener($('btnGenerateAI'), 'click', async () => {
   // Check if all criteria are rated
   const unratedCriteria = CRITERIA.filter(c => !selectedRatings[c.id]);
   if (unratedCriteria.length > 0) {
-    showToast('warn', `Vui lòng đánh giá đầy đủ tất cả tiêu chí!\n\nChưa đánh giá: ${unratedCriteria.map(c => c.name).join(', ')}`);
+    const criteriaNames = unratedCriteria.map(c => c.name.replace('[COD] ', '')).join(', ');
+    showToast('warn', `Vui lòng đánh giá đầy đủ tất cả tiêu chí!\n\nChưa đánh giá: ${criteriaNames}`);
     return;
   }
   
@@ -592,16 +687,16 @@ CHỈ VIẾT NHẬN XÉT, KHÔNG LỜI THỪA:`;
   }
 });
 
-/* Save to History */
+// Save to History
 safeAddListener($('btnSaveToHistory'), 'click', async () => {
   const txt = $('aiTextarea');
-  if (!txt || !txt.value) {
-    showToast('error', 'Feedback trống!');
+  if (!txt || !txt.value || txt.value.trim().length < 10) {
+    showToast('error', 'Feedback quá ngắn hoặc trống!');
     return;
   }
   
-  if (!selectedClassId || !selectedStudentId) {
-    showToast('error', 'Thiếu thông tin lớp hoặc học sinh!');
+  if (!selectedClassId || !selectedStudentId || !selectedSessionNum) {
+    showToast('error', 'Thiếu thông tin lớp, học sinh hoặc buổi học!');
     return;
   }
   
@@ -614,35 +709,55 @@ safeAddListener($('btnSaveToHistory'), 'click', async () => {
     const strengths = $('inpStrengths')?.value || "";
     const improvements = $('inpImprovements')?.value || "";
     
-  await addDoc(collection(db, "feedbacks"), {
-    uid: auth.currentUser.uid,
-    classId: selectedClassId,
-    className: selectedClassName || "Unknown",
-    studentId: selectedStudentId,
-    studentName: selectedStudentName || "Unknown",
-    content: txt.value,
-    ratings: selectedRatings,           // ← Đã lưu ratings của 7 tiêu chí
-    sessionRequirementsRatings: sessionRequirementsRatings, // ← Đã lưu ratings yêu cầu buổi học
-    sessionRequirements: sessionRequirements, // ← Đã lưu danh sách yêu cầu
-    strengths: strengths,
-    improvements: improvements,
-    session: selectedSessionId || null,
-    sessionNumber: selectedSessionNum || null,
-    createdAt: new Date(),
-    type: "AI Generated with Ratings + Session Requirements"
-  });
+    await addDoc(collection(db, "feedbacks"), {
+      uid: auth.currentUser.uid,
+      classId: selectedClassId,
+      className: selectedClassName || "Unknown",
+      studentId: selectedStudentId,
+      studentName: selectedStudentName || "Unknown",
+      content: txt.value.trim(),
+      ratings: selectedRatings,
+      sessionRequirementsRatings: sessionRequirementsRatings,
+      sessionRequirements: sessionRequirements,
+      strengths: strengths,
+      improvements: improvements,
+      session: selectedSessionId || null,
+      sessionNumber: selectedSessionNum || null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      type: "AI Generated with Ratings + Session Requirements",
+      status: "completed"
+    });
     
-    showToast('success', '✅ Đã lưu thành công!');
+    showToast('success', '✅ Đã lưu feedback thành công!');
+    
+    // Clear form after successful save
+    setTimeout(() => {
+      txt.value = '';
+      selectedRatings = {};
+      sessionRequirementsRatings = {};
+      renderRatingCriteria();
+      
+      // Reset student selection
+      document.querySelectorAll('#studentList .selection-card').forEach(c => c.classList.remove('selected'));
+      selectedStudentId = null;
+      selectedStudentName = "";
+      const ratingSection = $('ratingSection');
+      if (ratingSection) ratingSection.classList.add('hidden');
+      const label = $('selectedStudentLabel');
+      if (label) label.textContent = '';
+    }, 1000);
 
   } catch (err) {
-    showToast('error', `Lỗi: ${err.message}`);
+    showToast('error', `Lỗi khi lưu: ${err.message}`);
     console.error(err);
+  } finally {
     btn.textContent = orig;
     btn.disabled = false;
   }
 });
 
-/* Navigation */
+// Navigation
 safeAddListener(btnNext, 'click', async () => {
   if (currentStep === 1) {
     if (!selectedClassId) {
@@ -657,6 +772,10 @@ safeAddListener(btnNext, 'click', async () => {
       return;
     }
     currentStep = 3;
+    
+
+    // Giáo viên sẽ tự điền strengths và improvements - không tự động điền nữa
+    
   } else if (currentStep === 3) {
     strengthsInput = $('inpStrengths')?.value || "";
     improvementsInput = $('inpImprovements')?.value || "";
@@ -664,6 +783,7 @@ safeAddListener(btnNext, 'click', async () => {
     currentStep = 4;
     await fetchStudents();
   }
+  
   updateWizardUI();
 });
 
@@ -674,18 +794,26 @@ safeAddListener(btnPrev, 'click', () => {
   updateWizardUI();
 });
 
+// Update wizard UI
 function updateWizardUI() {
+  // Hide all steps
   document.querySelectorAll('.step-content').forEach(s => s.classList.add('hidden'));
-  const el = $(`step${currentStep}`);
-  if (el) el.classList.remove('hidden');
   
+  // Show current step
+  const currentStepEl = $(`step${currentStep}`);
+  if (currentStepEl) currentStepEl.classList.remove('hidden');
+  
+  // Update step indicators
   document.querySelectorAll('.step-indicator').forEach(ind => {
     const step = parseInt(ind.dataset.step, 10);
     if (step <= currentStep) ind.classList.add('active');
     else ind.classList.remove('active');
   });
   
-  if (btnPrev) btnPrev.classList.toggle('hidden', currentStep === 1);
+  // Update navigation buttons
+  if (btnPrev) {
+    btnPrev.classList.toggle('hidden', currentStep === 1);
+  }
   
   if (btnNext) {
     if (currentStep === 4) {
@@ -694,16 +822,50 @@ function updateWizardUI() {
       btnNext.classList.remove('hidden');
       btnNext.textContent = "Next";
       
-      if (currentStep === 1) btnNext.disabled = !selectedClassId;
-      else if (currentStep === 2) btnNext.disabled = !selectedSessionNum;
-      else btnNext.disabled = false;
+      // Enable/disable Next button based on step
+      if (currentStep === 1) {
+        btnNext.disabled = !selectedClassId;
+      } else if (currentStep === 2) {
+        btnNext.disabled = !selectedSessionNum;
+      } else {
+        btnNext.disabled = false;
+      }
     }
+  }
+  
+  // Scroll to top of step
+  if (currentStepEl) {
+    currentStepEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
 
-/* Initialize */
+// Initialize
 document.addEventListener('DOMContentLoaded', () => {
   console.log('🚀 Feedback Rating System loaded');
+  
+  // Check authentication
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      fetchClasses(user.uid, user.email);
+      renderSessionSelection();
+      updateWizardUI();
+      
+      // Add CSS animation
+      const style = document.createElement('style');
+      style.textContent = `
+        @keyframes slideIn {
+          from { transform: translateX(100%); opacity: 0; }
+          to { transform: translateX(0); opacity: 1; }
+        }
+      `;
+      document.head.appendChild(style);
+      
+    } else {
+      window.location.href = "login.html";
+    }
+  });
+  
+  // Initialize step 1
   currentStep = 1;
   document.querySelectorAll('.step-content').forEach(s => s.classList.add('hidden'));
   const s1 = $('step1');
@@ -715,4 +877,24 @@ document.addEventListener('DOMContentLoaded', () => {
   
   renderSessionSelection();
   updateWizardUI();
+  
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    // Ctrl+Enter to generate AI feedback
+    if (e.ctrlKey && e.key === 'Enter' && currentStep === 4 && $('btnGenerateAI')) {
+      e.preventDefault();
+      $('btnGenerateAI').click();
+    }
+    
+    // Ctrl+S to save
+    if (e.ctrlKey && e.key === 's' && currentStep === 4 && $('btnSaveToHistory')) {
+      e.preventDefault();
+      $('btnSaveToHistory').click();
+    }
+    
+    // Esc to go back
+    if (e.key === 'Escape' && currentStep > 1) {
+      btnPrev.click();
+    }
+  });
 });
