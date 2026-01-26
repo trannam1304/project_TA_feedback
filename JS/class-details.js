@@ -1,35 +1,43 @@
-import { doc, getDoc, collection, addDoc, updateDoc, arrayUnion, onSnapshot, deleteDoc, query, orderBy, getDocs, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-import { db } from "./common/firebase_config.js";
+import { 
+  doc, getDoc, collection, addDoc, updateDoc, arrayUnion, arrayRemove, 
+  onSnapshot, deleteDoc, query, orderBy, getDocs, where, serverTimestamp 
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { db, auth } from "./common/firebase_config.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 // 1. DOM ELEMENTS
 const modal = document.getElementById('studentModal');
+const mentorModal = document.getElementById('mentorModal');
 const btnAddStudent = document.getElementById('btnAddStudent');
 const btnCloseModal = document.getElementById('closeModalBtn');
+const btnCloseMentorModal = document.getElementById('closeMentorModalBtn');
 const studentForm = document.getElementById('studentForm');
+const mentorForm = document.getElementById('mentorForm');
 const studentListEl = document.getElementById('studentList');
+const mentorListEl = document.getElementById('mentorList');
 const classNameHeader = document.getElementById('classNameHeader');
 const classLevelBadge = document.getElementById('classLevelBadge');
 const classScheduleText = document.getElementById('classScheduleText');
+const tabStudents = document.getElementById('tabStudents');
+const tabMentors = document.getElementById('tabMentors');
+const studentsTab = document.getElementById('studentsTab');
+const mentorsTab = document.getElementById('mentorsTab');
 
-// 2. CHECK USER ROLE
-const mxUser = JSON.parse(localStorage.getItem('mx_user') || '{}');
-const isAdmin = mxUser.role === 'admin';
+// 2. STATE
+let currentUserRole = 'mentor';
+let isAdmin = false;
+let classId = null;
 
 // 3. GET CLASS ID FROM URL
 const urlParams = new URLSearchParams(window.location.search);
-const classId = urlParams.get('id');
+classId = urlParams.get('id');
 
 if (!classId) {
     showToast('error', 'Invalid class ID. Chuyển về trang lớp.');
     window.location.href = 'classes.html';
 }
 
-// 4. INITIALIZE FIRESTORE
-// Use shared `db` from common/firebase_config.js so the SDK is initialized once (same as other pages).
-
 // ---- Notification helpers ----
-
-/* Simple toast */
 function ensureToastContainer() {
   let c = document.getElementById('toastContainer');
   if (!c) {
@@ -57,7 +65,6 @@ function showToast(type = 'info', message = '', duration = 4000) {
   }
 }
 
-/* Promise-based confirm modal */
 function showConfirm(message = '', title = 'Xác nhận') {
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
@@ -78,69 +85,54 @@ function showConfirm(message = '', title = 'Xác nhận') {
   });
 }
 
-// 5. DYNAMICALLY ADD "ADD MENTOR" BUTTON FOR ADMIN
-let btnAddMentor = null;
-if (isAdmin && btnAddStudent && btnAddStudent.parentNode) {
-    btnAddMentor = document.createElement('button');
+// 4. CHECK USER AUTH AND ROLE
+onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    try {
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        if (userDoc.exists()) {
+            currentUserRole = userDoc.data().role || 'mentor';
+            isAdmin = currentUserRole === 'admin';
+        }
+        
+        // Load class details và các tính năng
+        loadClassDetails();
+        loadStudents();
+        loadMentors();
+        
+        // Thêm nút "Add Mentor" nếu là admin
+        addMentorButton();
+        
+    } catch (error) {
+        console.error("Error checking user role:", error);
+    }
+});
+
+// 5. ADD MENTOR BUTTON DYNAMICALLY
+function addMentorButton() {
+    const headerActions = document.querySelector('.header-actions');
+    if (!headerActions || !isAdmin) return;
+    
+    const btnAddMentor = document.createElement('button');
     btnAddMentor.id = 'btnAddMentor';
     btnAddMentor.className = 'btn-secondary';
-    btnAddMentor.style.marginLeft = '12px';
+    btnAddMentor.style.marginLeft = '10px';
     btnAddMentor.innerHTML = `
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 5v14M5 12h14"></path>
         </svg>
         Add Mentor
     `;
-    btnAddStudent.parentNode.insertBefore(btnAddMentor, btnAddStudent.nextSibling);
-
-    // Click handler to add mentor by email
-    btnAddMentor.addEventListener('click', async () => {
-        if (!isAdmin) {
-            showToast('error', 'Chỉ admin mới có quyền thêm mentor vào lớp này.');
-            return;
-        }
-
-        const email = prompt("Nhập email mentor cần thêm vào lớp:");
-        if (!email) return;
-
-        try {
-            // Find user by email in "users" collection
-            const usersQ = query(collection(db, "users"), where("email", "==", email));
-            const usersSnap = await getDocs(usersQ);
-            if (usersSnap.empty) {
-                showToast('warn', 'Không tìm thấy mentor với email này.');
-                return;
-            }
-
-            const userDoc = usersSnap.docs[0];
-            const userData = userDoc.data();
-
-            // Validate role (optional safety)
-            if (userData.role && userData.role !== 'mentor' && userData.role !== 'admin') {
-                const ok = await showConfirm(`Tài khoản này có role="${userData.role}". Bạn vẫn muốn thêm làm mentor?`);
-                if (!ok) return;
-            }
-
-            // Keep the legacy subcollection (optional) + update the class doc mentors array
-            await addDoc(collection(db, "classes", classId, "mentors"), {
-                uid: userDoc.id,
-                email: userData.email || email,
-                displayName: userData.displayName || userData.name || "",
-                addedAt: new Date()
-            });
-
-            // --- NEW: add mentor uid + email into class doc for compatibility ---
-            await updateDoc(doc(db, "classes", classId), {
-                mentors: arrayUnion(userDoc.id),
-                mentorEmails: arrayUnion(userData.email || email)
-            });
-
-            showToast('success', '✅ Đã thêm mentor vào lớp.');
-        } catch (err) {
-            console.error("Lỗi khi thêm mentor:", err);
-            showToast('error', 'Lỗi khi thêm mentor: ' + (err.message || String(err)));
-        }
+    
+    btnAddMentor.addEventListener('click', () => {
+        openMentorModal();
     });
+    
+    headerActions.appendChild(btnAddMentor);
 }
 
 // 6. LOAD CLASS DETAILS
@@ -180,8 +172,6 @@ async function loadClassDetails() {
 function loadStudents() {
     try {
         const studentsRef = collection(db, "classes", classId, "students");
-        // NOTE: remove orderBy here — currently orderBy is not imported / some documents lack createdAt,
-        // which causes the query to throw and onSnapshot to never run.
         const q = studentsRef;
         
         // Real-time listener for students
@@ -236,7 +226,93 @@ function loadStudents() {
     }
 }
 
-// 8. MODAL FUNCTIONS
+// 8. LOAD MENTORS
+function loadMentors() {
+    try {
+        // Load từ subcollection "mentors" (legacy)
+        const mentorsRef = collection(db, "classes", classId, "mentors");
+        const q = mentorsRef;
+        
+        // Real-time listener for mentors
+        onSnapshot(q, (snapshot) => {
+            mentorListEl.innerHTML = '';
+            
+            if (snapshot.empty) {
+                mentorListEl.innerHTML = `
+                    <div class="empty-mentors">
+                        <p>No mentors assigned to this class yet.</p>
+                        ${isAdmin ? '<p><button id="addFirstMentor" class="btn-text" style="color: #4f46e5; margin-top: 10px;">Add first mentor</button></p>' : ''}
+                    </div>
+                `;
+                
+                if (isAdmin) {
+                    document.getElementById('addFirstMentor')?.addEventListener('click', openMentorModal);
+                }
+                return;
+            }
+            
+            snapshot.forEach((doc) => {
+                const mentor = doc.data();
+                const mentorId = doc.id;
+                
+                // Tạo avatar từ tên hoặc email
+                const displayName = mentor.displayName || mentor.name || mentor.email || 'Unknown';
+                const initials = displayName.charAt(0).toUpperCase();
+                
+                const mentorItem = document.createElement('div');
+                mentorItem.className = 'mentor-item';
+                mentorItem.innerHTML = `
+                    <div class="mentor-info">
+                        <div class="mentor-avatar">${initials}</div>
+                        <div>
+                            <div class="mentor-name">${displayName}</div>
+                            <div class="mentor-uid" style="font-size: 12px; color: #9ca3af;">ID: ${mentor.uid?.substring(0, 8)}...</div>
+                        </div>
+                    </div>
+                    <div>${mentor.email || 'No email'}</div>
+                    <div style="text-align: right">
+                        ${isAdmin ? `<button class="remove-mentor-btn" data-id="${mentorId}" data-uid="${mentor.uid}" data-email="${mentor.email}">Remove</button>` : ''}
+                    </div>
+                `;
+                
+                mentorListEl.appendChild(mentorItem);
+            });
+            
+            // Add event listeners to remove buttons
+            document.querySelectorAll('.remove-mentor-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const mentorId = e.currentTarget.getAttribute('data-id');
+                    const mentorUid = e.currentTarget.getAttribute('data-uid');
+                    const mentorEmail = e.currentTarget.getAttribute('data-email');
+                    
+                    if (await showConfirm('Are you sure you want to remove this mentor from the class?')) {
+                        try {
+                            // Xóa từ subcollection
+                            await deleteDoc(doc(db, "classes", classId, "mentors", mentorId));
+                            
+                            // Cập nhật class document: xóa uid và email từ arrays
+                            const classRef = doc(db, "classes", classId);
+                            await updateDoc(classRef, {
+                                mentors: arrayRemove(mentorUid),
+                                mentorEmails: arrayRemove(mentorEmail)
+                            });
+                            
+                            showToast('success', '✅ Đã xóa mentor khỏi lớp.');
+                        } catch (error) {
+                            console.error("Error removing mentor:", error);
+                            showToast('error', 'Lỗi khi xóa mentor: ' + (error.message || String(error)));
+                        }
+                    }
+                });
+            });
+        });
+    } catch (error) {
+        console.error("Error loading mentors:", error);
+        mentorListEl.innerHTML = '<div class="empty-mentors"><p>Error loading mentors</p></div>';
+    }
+}
+
+// 9. MODAL FUNCTIONS
 function openModal() {
     modal.classList.remove('hidden');
     document.getElementById('studentName').focus();
@@ -247,9 +323,43 @@ function closeModal() {
     studentForm.reset();
 }
 
-// 9. EVENT LISTENERS
+function openMentorModal() {
+    if (!isAdmin) {
+        showToast('error', 'Chỉ admin mới có quyền thêm mentor vào lớp này.');
+        return;
+    }
+    
+    mentorModal.classList.remove('hidden');
+    document.getElementById('mentorEmail').focus();
+}
+
+function closeMentorModal() {
+    mentorModal.classList.add('hidden');
+    mentorForm.reset();
+}
+
+// 10. TAB SWITCHING
+tabStudents.addEventListener('click', () => {
+    tabStudents.classList.add('active');
+    tabMentors.classList.remove('active');
+    studentsTab.classList.add('active');
+    mentorsTab.classList.remove('active');
+});
+
+tabMentors.addEventListener('click', () => {
+    tabMentors.classList.add('active');
+    tabStudents.classList.remove('active');
+    mentorsTab.classList.add('active');
+    studentsTab.classList.remove('active');
+});
+
+// 11. EVENT LISTENERS
 btnAddStudent.addEventListener('click', openModal);
 btnCloseModal.addEventListener('click', closeModal);
+
+if (btnCloseMentorModal) {
+    btnCloseMentorModal.addEventListener('click', closeMentorModal);
+}
 
 modal.addEventListener('click', (e) => {
     if (e.target === modal) {
@@ -257,7 +367,13 @@ modal.addEventListener('click', (e) => {
     }
 });
 
-// 10. FORM SUBMISSION
+mentorModal.addEventListener('click', (e) => {
+    if (e.target === mentorModal) {
+        closeMentorModal();
+    }
+});
+
+// 12. FORM SUBMISSION - STUDENT
 studentForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     
@@ -284,15 +400,94 @@ studentForm.addEventListener('submit', async (e) => {
     }
 });
 
-// 11. KEYBOARD SHORTCUTS
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-        closeModal();
+// 13. FORM SUBMISSION - MENTOR
+mentorForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const email = document.getElementById('mentorEmail').value.trim().toLowerCase();
+    
+    if (!email) {
+        showToast('error', 'Vui lòng nhập email mentor');
+        return;
+    }
+    
+    const submitBtn = mentorForm.querySelector('.btn-submit');
+    const originalText = submitBtn.textContent;
+    submitBtn.textContent = "Đang thêm...";
+    submitBtn.disabled = true;
+    
+    try {
+        // Tìm user bằng email
+        const usersQ = query(collection(db, "users"), where("email", "==", email));
+        const usersSnap = await getDocs(usersQ);
+        
+        if (usersSnap.empty) {
+            showToast('warn', 'Không tìm thấy người dùng với email này.');
+            submitBtn.textContent = originalText;
+            submitBtn.disabled = false;
+            return;
+        }
+        
+        const userDoc = usersSnap.docs[0];
+        const userData = userDoc.data();
+        const userId = userDoc.id;
+        
+        // Kiểm tra xem mentor đã có trong lớp chưa
+        const mentorsQ = query(collection(db, "classes", classId, "mentors"), where("uid", "==", userId));
+        const existingMentorSnap = await getDocs(mentorsQ);
+        
+        if (!existingMentorSnap.empty) {
+            showToast('warn', 'Mentor đã có trong lớp này.');
+            submitBtn.textContent = originalText;
+            submitBtn.disabled = false;
+            return;
+        }
+        
+        // Thêm vào subcollection mentors
+        await addDoc(collection(db, "classes", classId, "mentors"), {
+            uid: userId,
+            email: userData.email || email,
+            displayName: userData.displayName || userData.name || "",
+            name: userData.name || "",
+            addedAt: new Date()
+        });
+        
+        // Cập nhật class document với uid và email trong arrays
+        const classRef = doc(db, "classes", classId);
+        await updateDoc(classRef, {
+            mentors: arrayUnion(userId),
+            mentorEmails: arrayUnion(userData.email || email),
+            updatedAt: new Date()
+        });
+        
+        closeMentorModal();
+        showToast('success', '✅ Đã thêm mentor vào lớp.');
+        
+        // Chuyển sang tab mentors
+        tabMentors.click();
+        
+    } catch (error) {
+        console.error("Error adding mentor:", error);
+        showToast('error', 'Lỗi khi thêm mentor: ' + error.message);
+    } finally {
+        submitBtn.textContent = originalText;
+        submitBtn.disabled = false;
     }
 });
 
-// 12. INITIALIZE PAGE
+// 14. KEYBOARD SHORTCUTS
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        if (!modal.classList.contains('hidden')) {
+            closeModal();
+        }
+        if (!mentorModal.classList.contains('hidden')) {
+            closeMentorModal();
+        }
+    }
+});
+
+// 15. INITIALIZE PAGE
 window.addEventListener('DOMContentLoaded', () => {
-    loadClassDetails();
-    loadStudents();
+    // Tabs functionality sẽ được kích hoạt sau khi auth check
 });

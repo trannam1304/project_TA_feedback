@@ -39,6 +39,7 @@ const classTimeInput = document.getElementById('classTime');
 let isEditing = false;
 let branchsesData = []; // Lưu danh sách cơ sở
 let currentUserRole = 'mentor';
+let userNamesCache = new Map(); // Cache tên người dùng theo UID
 
 // --- Helper: parse date value ---
 function parseDateValue(val) {
@@ -115,6 +116,41 @@ function showConfirm(message = '', title = 'Xác nhận') {
     overlay.querySelector('.btn-cancel').addEventListener('click', () => remove(false));
     overlay.querySelector('.btn-ok').addEventListener('click', () => remove(true));
   });
+}
+
+// Hàm lấy tên người dùng từ UID
+async function getUserName(uid) {
+    // Kiểm tra cache trước
+    if (userNamesCache.has(uid)) {
+        return userNamesCache.get(uid);
+    }
+    
+    try {
+        const userDoc = await getDoc(doc(db, "users", uid));
+        if (userDoc.exists()) {
+            const userData = userDoc.data();
+            // Ưu tiên displayName, sau đó đến name, cuối cùng là email
+            const userName = userData.displayName || userData.name || userData.email || uid.substring(0, 8) + '...';
+            // Lưu vào cache
+            userNamesCache.set(uid, userName);
+            return userName;
+        }
+        return uid.substring(0, 8) + '...';
+    } catch (error) {
+        console.error("Error fetching user name:", error);
+        return uid.substring(0, 8) + '...';
+    }
+}
+
+// Hàm lấy danh sách tên mentor từ mảng mentors
+async function getMentorNames(mentorUids = []) {
+    if (!mentorUids || mentorUids.length === 0) {
+        return [];
+    }
+    
+    const mentorPromises = mentorUids.map(uid => getUserName(uid));
+    const mentorNames = await Promise.all(mentorPromises);
+    return mentorNames;
 }
 
 // ===== AUTH CHECK ===== (now detects admin and loads all classes for admin)
@@ -231,10 +267,38 @@ async function loadClasses(userId, userEmail) {
             return;
         }
 
-        // render merged unique classes
-        docsMap.forEach((docSnap, id) => {
+        // Tạo mảng promises để lấy tên mentor
+        const classesWithMentors = [];
+        
+        for (const [id, docSnap] of docsMap) {
             const data = docSnap.data ? docSnap.data() : docSnap; // compatibility if stored differently
-            renderClassCard(id, data);
+            classesWithMentors.push({
+                id,
+                data,
+                mentorUids: data.mentors || []
+            });
+        }
+
+        // Lấy tên của tất cả mentor
+        const mentorPromises = [];
+        const allMentorUids = new Set();
+        
+        classesWithMentors.forEach(cls => {
+            if (cls.mentorUids && cls.mentorUids.length > 0) {
+                cls.mentorUids.forEach(uid => allMentorUids.add(uid));
+            }
+        });
+
+        // Lấy tên mentor
+        const mentorNamesMap = new Map();
+        for (const uid of allMentorUids) {
+            const name = await getUserName(uid);
+            mentorNamesMap.set(uid, name);
+        }
+
+        // Render classes với tên mentor
+        classesWithMentors.forEach(cls => {
+            renderClassCard(cls.id, cls.data, mentorNamesMap);
         });
 
     } catch (error) {
@@ -243,8 +307,8 @@ async function loadClasses(userId, userEmail) {
     }
 }
 
-// ===== RENDER CLASS CARD =====
-function renderClassCard(id, data) {
+// ===== RENDER CLASS CARD ===== (cập nhật để hiển thị tên mentor)
+function renderClassCard(id, data, mentorNamesMap = new Map()) {
     // Xác định màu badge dựa trên level
     let badgeColor = 'level-beginner';
     
@@ -258,6 +322,37 @@ function renderClassCard(id, data) {
                    data.level.includes('PREI')) {
             badgeColor = 'level-intensive';
         }
+    }
+
+    // Lấy tên người tạo lớp
+    const ownerName = data.uid ? (mentorNamesMap.get(data.uid) || data.uid.substring(0, 8) + '...') : 'Unknown';
+    
+    // Lấy danh sách tên mentor
+    const mentorNames = [];
+    if (data.mentors && data.mentors.length > 0) {
+        data.mentors.forEach(uid => {
+            const name = mentorNamesMap.get(uid);
+            if (name) mentorNames.push(name);
+        });
+    }
+
+    // Tạo HTML hiển thị danh sách mentor (chỉ hiển thị 2 mentor đầu tiên)
+    let mentorsHTML = '';
+    if (mentorNames.length > 0) {
+        const displayMentors = mentorNames.slice(0, 2);
+        const extraCount = mentorNames.length - 2;
+        
+        mentorsHTML = `
+            <div class="card-mentors">
+                <div class="mentors-label">👥 Mentors:</div>
+                <div class="mentors-list">
+                    ${displayMentors.map(name => 
+                        `<span class="mentor-tag">${name}</span>`
+                    ).join('')}
+                    ${extraCount > 0 ? `<span class="mentor-more">+${extraCount} more</span>` : ''}
+                </div>
+            </div>
+        `;
     }
 
     const html = `
@@ -278,7 +373,8 @@ function renderClassCard(id, data) {
             <div class="card-schedule">
                 📅 ${data.schedule || ''}
             </div>
-            ${currentUserRole === 'admin' ? `<div class="card-owner">👤 ${data.uid || 'Unknown'}</div>` : ''}
+            ${mentorsHTML}
+            
         </div>
     `;
 

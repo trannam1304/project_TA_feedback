@@ -270,3 +270,64 @@
 .btn-icon:hover svg {
   stroke: #dc2626;
 }
+/* class-details.css additions */
+.header-actions {
+    display: flex;
+    align-items: center;
+}
+
+.badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.badge.default {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.badge.beginner {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.badge.advanced {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.badge.intensive {
+    background: #fce7f3;
+    color: #9d174d;
+}
+
+.schedule-text {
+    color: #6b7280;
+    font-size: 14px;
+}
+
+/* Mentor list styles */
+.mentor-item:hover {
+    background: #f9fafb;
+}
+
+.mentor-name {
+    font-weight: 600;
+    color: #1f2937;
+}
+
+/* Modal styles */
+.modal-box {
+    max-width: 500px;
+    width: 90%;
+}
+
+.form-hint {
+    font-size: 12px;
+    color: #6b7280;
+    margin-top: 4px;
+}

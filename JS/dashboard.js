@@ -13,11 +13,43 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/fi
 import { auth, db } from "./common/firebase_config.js";
 
 // DOM
-const userNameDisplay = document.querySelector('.welcome-text h1');
+const userNameDisplay = document.getElementById('welcomeMsg');
 const statClasses = document.getElementById('statClasses');
 const statStudents = document.getElementById('statStudents');
 const statFeedbacks = document.getElementById('statFeedbacks');
 const statWeek = document.getElementById('statWeek');
+
+// Elements for mobile sidebar toggle (may be null on desktop)
+const btnToggleSidebar = document.getElementById('btnToggleSidebar');
+const sidebarEl = document.getElementById('sidebar');
+const mobileOverlay = document.getElementById('mobileOverlay');
+
+/* --- Mobile sidebar behavior --- */
+if (btnToggleSidebar && sidebarEl && mobileOverlay) {
+  btnToggleSidebar.addEventListener('click', () => {
+    const opened = sidebarEl.classList.toggle('open');
+    btnToggleSidebar.setAttribute('aria-expanded', opened ? 'true' : 'false');
+    mobileOverlay.classList.toggle('show', opened);
+    mobileOverlay.classList.toggle('hidden', !opened);
+  });
+
+  mobileOverlay.addEventListener('click', () => {
+    sidebarEl.classList.remove('open');
+    btnToggleSidebar.setAttribute('aria-expanded', 'false');
+    mobileOverlay.classList.remove('show');
+    mobileOverlay.classList.add('hidden');
+  });
+
+  // close on Escape
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      sidebarEl.classList.remove('open');
+      btnToggleSidebar.setAttribute('aria-expanded', 'false');
+      mobileOverlay.classList.remove('show');
+      mobileOverlay.classList.add('hidden');
+    }
+  });
+}
 
 // === AUTH CHECK (GIỐNG HỆT CÁC FILE KHÁC) ===
 onAuthStateChanged(auth, (user) => {

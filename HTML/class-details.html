@@ -6,6 +6,117 @@
     <link rel="stylesheet" href="../CSS/style.css" />
     <link rel="stylesheet" href="../CSS/dashboard.css" />
     <link rel="stylesheet" href="../CSS/class-details.css" />
+    <style>
+      .section-tabs {
+        display: flex;
+        gap: 8px;
+        margin: 20px 0;
+        border-bottom: 1px solid #e5e7eb;
+        padding-bottom: 10px;
+      }
+      
+      .tab-btn {
+        padding: 10px 20px;
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        color: #6b7280;
+        border-radius: 6px;
+        transition: all 0.2s;
+      }
+      
+      .tab-btn:hover {
+        background: #f3f4f6;
+        color: #374151;
+      }
+      
+      .tab-btn.active {
+        background: #4f46e5;
+        color: white;
+      }
+      
+      .tab-content {
+        display: none;
+      }
+      
+      .tab-content.active {
+        display: block;
+      }
+      
+      .mentor-list-container {
+        background: white;
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+        margin-top: 20px;
+        overflow: hidden;
+      }
+      
+      .mentor-list-header {
+        display: grid;
+        grid-template-columns: 2fr 2fr 1fr;
+        padding: 16px 20px;
+        background: #f9fafb;
+        font-weight: 600;
+        color: #374151;
+        border-bottom: 1px solid #e5e7eb;
+      }
+      
+      .mentor-list-body {
+        min-height: 100px;
+      }
+      
+      .mentor-item {
+        display: grid;
+        grid-template-columns: 2fr 2fr 1fr;
+        padding: 16px 20px;
+        border-bottom: 1px solid #f3f4f6;
+        align-items: center;
+      }
+      
+      .mentor-item:last-child {
+        border-bottom: none;
+      }
+      
+      .mentor-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #4f46e5;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        margin-right: 12px;
+      }
+      
+      .mentor-info {
+        display: flex;
+        align-items: center;
+      }
+      
+      .empty-mentors {
+        text-align: center;
+        padding: 40px 20px;
+        color: #9ca3af;
+      }
+      
+      .remove-mentor-btn {
+        background: none;
+        border: none;
+        color: #ef4444;
+        cursor: pointer;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 14px;
+        transition: background 0.2s;
+      }
+      
+      .remove-mentor-btn:hover {
+        background: #fee2e2;
+      }
+    </style>
   </head>
 
   <body>
@@ -18,12 +129,9 @@
 
         <nav>
           <a href="dashboards.html" class="nav-item">Dashboard</a>
-
-          <!-- Top-level pages (not children of Classes) -->
           <a href="create-feedback.html" class="nav-item">Create Feedback</a>
           <a href="history.html" class="nav-item">History</a>
 
-          <!-- Admin dropdown (admin-only) -->
           <div class="nav-parent admin-only" style="display:none">
             <a href="#" class="nav-link">Admin ▾</a>
             <div class="nav-children">
@@ -34,7 +142,6 @@
             </div>
           </div>
 
-          <!-- Classes dropdown (only class-related links) -->
           <div class="nav-parent">
             <a href="#" class="nav-link">Classes ▾</a>
             <div class="nav-children">
@@ -51,14 +158,7 @@
 
       <main class="main-content">
         <a href="classes.html" class="back-link">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
           Back to Classes
@@ -74,35 +174,57 @@
               <span id="classScheduleText" class="schedule-text">...</span>
             </div>
           </div>
-          <button id="btnAddStudent" class="btn-primary">
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            Add Student
-          </button>
+          <div class="header-actions">
+            <button id="btnAddStudent" class="btn-primary">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Add Student
+            </button>
+          </div>
         </div>
 
-        <div class="student-list-container">
-          <div class="list-header">
-            <span>Student Name</span>
-            <span>Note</span>
-            <span style="text-align: right">Actions</span>
-          </div>
+        <!-- Tabs để chuyển giữa Students và Mentors -->
+        <div class="section-tabs">
+          <button id="tabStudents" class="tab-btn active">Students</button>
+          <button id="tabMentors" class="tab-btn">Mentors</button>
+        </div>
 
-          <div id="studentList" class="list-body">
-            <p style="padding: 20px; color: #6b7280">Loading students...</p>
+        <!-- Students Tab Content -->
+        <div id="studentsTab" class="tab-content active">
+          <div class="student-list-container">
+            <div class="list-header">
+              <span>Student Name</span>
+              <span>Note</span>
+              <span style="text-align: right">Actions</span>
+            </div>
+
+            <div id="studentList" class="list-body">
+              <p style="padding: 20px; color: #6b7280">Loading students...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mentors Tab Content -->
+        <div id="mentorsTab" class="tab-content">
+          <div class="mentor-list-container">
+            <div class="mentor-list-header">
+              <span>Mentor</span>
+              <span>Email</span>
+              <span style="text-align: right">Actions</span>
+            </div>
+            
+            <div id="mentorList" class="mentor-list-body">
+              <div class="empty-mentors">
+                <p>Loading mentors...</p>
+              </div>
+            </div>
           </div>
         </div>
       </main>
     </div>
 
+    <!-- Modal thêm học sinh -->
     <div id="studentModal" class="modal-overlay hidden">
       <div class="modal-box">
         <h2>Add New Student</h2>
@@ -135,7 +257,36 @@
         </form>
       </div>
     </div>
-<div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Modal thêm giảng viên (Admin only) -->
+    <div id="mentorModal" class="modal-overlay hidden">
+      <div class="modal-box">
+        <h2>Add Mentor to Class</h2>
+        <form id="mentorForm">
+          <div class="form-group">
+            <label>Mentor Email</label>
+            <input
+              type="email"
+              id="mentorEmail"
+              placeholder="e.g. mentor@example.com"
+              required
+              autocomplete="off"
+            />
+            <p class="form-hint">Nhập email của giảng viên đã có tài khoản trong hệ thống</p>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" id="closeMentorModalBtn" class="btn-cancel">
+              Cancel
+            </button>
+            <button type="submit" class="btn-submit">Add Mentor</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+    
     <script type="module" src="../JS/class-details.js"></script>
     <script type="module" src="../JS/user-profile.js"></script>
     <script type="module" src="../JS/sidebar.js"></script>
