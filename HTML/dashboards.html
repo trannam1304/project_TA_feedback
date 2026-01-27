@@ -11,7 +11,6 @@
     />
     <link rel="stylesheet" href="../CSS/style.css" />
     <link rel="stylesheet" href="../CSS/dashboard.css" />
-    
   </head>
 
   <body>
@@ -45,7 +44,6 @@
             <a href="#" class="nav-link">Classes ▾</a>
             <div class="nav-children">
               <a href="classes.html" class="nav-item">All Classes</a>
-
             </div>
           </div>
         </nav>
@@ -106,6 +104,23 @@
           </div>
         </section>
 
+        <!-- Charts section -->
+        <section class="charts-grid">
+          <div class="card chart-card">
+            <h4>Students per Class</h4>
+            <div class="chart-container">
+              <canvas id="chartStudentsPerClass"></canvas>
+            </div>
+          </div>
+
+          <div class="card chart-card">
+            <h4>Feedbacks per Class</h4>
+            <div class="chart-container">
+              <canvas id="chartFeedbacksPerClass"></canvas>
+            </div>
+          </div>
+        </section>
+
         <section class="quick-actions">
           <h2>Quick Actions</h2>
           <div class="actions-grid">
@@ -132,9 +147,10 @@
     <!-- Mobile overlay -->
     <div id="mobileOverlay" class="mobile-overlay hidden" aria-hidden="true"></div>
 
+    <!-- Load Chart.js FIRST, then our modules -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script type="module" src="../JS/user-profile.js"></script>
     <script type="module" src="../JS/sidebar.js"></script>
     <script type="module" src="../JS/dashboard.js"></script>
-    
   </body>
 </html>

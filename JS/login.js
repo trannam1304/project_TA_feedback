@@ -102,7 +102,7 @@ if (loginForm) {
       // Show welcome toast
       const roleIcon = role === 'admin' ? '🔑' : '👨‍🏫';
       const roleName = role === 'admin' ? 'Admin' : 'Mentor';
-      showToast('success', `✅ Chào mừng ${userInfo.displayName}!<br><small style="color: #6b7280;">${roleIcon} Role: ${roleName}</small>`, 3000);
+      showToast('success', `✅<a style="color: #000000;">Chào mừng ${userInfo.displayName}!</a>`, 3000);
 
       // Redirect after delay
       setTimeout(() => {
