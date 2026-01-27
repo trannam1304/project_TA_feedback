@@ -13,6 +13,55 @@ const modal = document.getElementById('branchsModal');
 const branchsForm = document.getElementById('branchsForm');
 const openAddModalBtn = document.getElementById('openAddModalBtn');
 const closeModalBtn = document.getElementById('closeModalBtn');
+// ===== TOAST & CONFIRM HELPERS (GIỐNG classes / class-details) =====
+function ensureToastContainer() {
+  let c = document.getElementById('toastContainer');
+  if (!c) {
+    c = document.createElement('div');
+    c.id = 'toastContainer';
+    c.className = 'toast-container';
+    document.body.appendChild(c);
+  }
+  return c;
+}
+
+function showToast(type = 'info', message = '', duration = 4000) {
+  const container = ensureToastContainer();
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `
+    <div class="msg">${message}</div>
+    <button class="btn-close" aria-label="Close">&times;</button>
+  `;
+  container.appendChild(t);
+
+  t.querySelector('.btn-close').onclick = () => t.remove();
+  if (duration > 0) setTimeout(() => t.remove(), duration);
+}
+
+function showConfirm(message = '') {
+  return new Promise(resolve => {
+    const overlay = document.createElement('div');
+    overlay.className = 'confirm-overlay';
+    overlay.innerHTML = `
+      <div class="confirm-box">
+        <p>${message.replace(/\n/g, '<br>')}</p>
+        <div class="confirm-actions">
+          <button class="btn btn-cancel">Hủy</button>
+          <button class="btn btn-ok">Xác nhận</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    overlay.querySelector('.btn-cancel').onclick = () => {
+      overlay.remove(); resolve(false);
+    };
+    overlay.querySelector('.btn-ok').onclick = () => {
+      overlay.remove(); resolve(true);
+    };
+  });
+}
 
 let isEditing = false;
 
@@ -30,12 +79,13 @@ onAuthStateChanged(auth, async (user) => {
 
         if (role !== "admin") {
             // Không cho non-admin truy cập trang này
-            alert("⚠️ Chỉ admin mới được truy cập trang quản lý cơ sở (Branchs).");
+
+            showToast('error',"⚠️ Chỉ admin mới được truy cập trang quản lý cơ sở (Branchs).");
             window.location.href = "dashboards.html";
             return;
         }
 
-        // Admin: load tất cả branchs (không lọc uid)
+
         loadbranchses(null);
     } catch (err) {
         console.error("Auth check error:", err);
@@ -171,7 +221,7 @@ branchsForm.addEventListener('submit', async (e) => {
 
         // Validate mã cơ sở
         if (!code || code.length === 0) {
-            alert("❌ Vui lòng nhập mã cơ sở!");
+            showToast('error', 'Vui lòng nhập mã cơ sở!');
             btn.innerText = originalText;
             btn.disabled = false;
             return;
@@ -189,7 +239,7 @@ branchsForm.addEventListener('submit', async (e) => {
                 const isDuplicate = existingDocs.docs.some(doc => doc.id !== currentId);
                 
                 if (isDuplicate || !isEditing) {
-                    alert(`❌ Mã cơ sở "${code}" đã tồn tại! Vui lòng chọn mã khác.`);
+                    showToast('error', `Mã cơ sở "${code}" đã tồn tại!`);
                     btn.innerText = originalText;
                     btn.disabled = false;
                     return;
@@ -217,13 +267,13 @@ branchsForm.addEventListener('submit', async (e) => {
             }
             
             await updateDoc(doc(db, "branchses", id), branchsData);
-            alert("✅ Updated successfully!");
+            showToast('success', 'Thêm cơ sở thành công!');
         } else {
             // Thêm mới: gán uid của admin hiện tại
             branchsData.uid = auth.currentUser.uid;
             branchsData.createdAt = new Date();
             await addDoc(collection(db, "branchses"), branchsData);
-            alert("✅ Added successfully!");
+            showToast('success', 'Thêm cơ sở thành công!');
         }
 
         modal.classList.add('hidden');
@@ -231,7 +281,8 @@ branchsForm.addEventListener('submit', async (e) => {
 
     } catch (error) {
         console.error("Error saving:", error);
-        alert("❌ Error: " + error.message);
+        showToast('error', 'Lỗi: ' + error.message);
+
     } finally {
         btn.innerText = originalText;
         btn.disabled = false;
@@ -240,19 +291,23 @@ branchsForm.addEventListener('submit', async (e) => {
 
 // ===== XÓA branchs =====
 async function deletebranchs(id) {
-    if (!confirm("⚠️ Bạn có chắc chắn muốn xóa cơ sở này?\n\nLưu ý: Các lớp học đã tạo với cơ sở này sẽ không bị ảnh hưởng.")) {
-        return;
-    }
+  const ok = await showConfirm(
+    "⚠️ Bạn có chắc chắn muốn xóa cơ sở này?\n\n" +
+    "Lưu ý: Các lớp học đã tạo với cơ sở này sẽ không bị ảnh hưởng."
+  );
 
-    try {
-        await deleteDoc(doc(db, "branchses", id));
-        alert("✅ Deleted successfully!");
-        loadbranchses(null); // Admin load tất cả
-    } catch (error) {
-        console.error("Error deleting:", error);
-        alert("❌ Error deleting: " + error.message);
-    }
+  if (!ok) return;
+
+  try {
+    await deleteDoc(doc(db, "branchses", id));
+    showToast('success', 'Đã xóa cơ sở');
+    loadbranchses(null);
+  } catch (err) {
+    console.error(err);
+    showToast('error', 'Lỗi khi xóa cơ sở');
+  }
 }
+
 
 // Auto uppercase mã cơ sở khi gõ
 document.getElementById('branchsCode').addEventListener('input', (e) => {

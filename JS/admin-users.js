@@ -34,7 +34,10 @@ onAuthStateChanged(auth, async (user) => {
   // Check if user is admin
   const userDoc = await getDoc(doc(db, "users", user.uid));
   if (!userDoc.exists() || userDoc.data().role !== 'admin') {
-    alert("Access denied! Only admins can access this page.");
+    showToast('error', 'Chỉ admin mới được truy cập trang này');
+setTimeout(() => {
+  window.location.href = "dashboards.html";
+}, 1500);
     window.location.href = "dashboards.html";
     return;
   }
@@ -43,6 +46,56 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 // === LOAD ALL USERS ===
+// ===== TOAST & CONFIRM (DÙNG CHUNG TOÀN HỆ THỐNG) =====
+function ensureToastContainer() {
+  let c = document.getElementById('toastContainer');
+  if (!c) {
+    c = document.createElement('div');
+    c.id = 'toastContainer';
+    c.className = 'toast-container';
+    document.body.appendChild(c);
+  }
+  return c;
+}
+
+function showToast(type = 'info', message = '', duration = 4000) {
+  const container = ensureToastContainer();
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `
+    <div class="msg">${message}</div>
+    <button class="btn-close" aria-label="Close">&times;</button>
+  `;
+  container.appendChild(t);
+
+  t.querySelector('.btn-close').onclick = () => t.remove();
+  if (duration > 0) setTimeout(() => t.remove(), duration);
+}
+
+function showConfirm(message = '') {
+  return new Promise(resolve => {
+    const overlay = document.createElement('div');
+    overlay.className = 'confirm-overlay';
+    overlay.innerHTML = `
+      <div class="confirm-box">
+        <p>${message.replace(/\n/g, '<br>')}</p>
+        <div class="confirm-actions">
+          <button class="btn btn-cancel">Hủy</button>
+          <button class="btn btn-ok">Xác nhận</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    overlay.querySelector('.btn-cancel').onclick = () => {
+      overlay.remove(); resolve(false);
+    };
+    overlay.querySelector('.btn-ok').onclick = () => {
+      overlay.remove(); resolve(true);
+    };
+  });
+}
+
 async function loadUsers() {
   try {
     const querySnapshot = await getDocs(collection(db, "users"));
@@ -206,13 +259,13 @@ btnSaveRole?.addEventListener('click', async () => {
       updatedAt: new Date()
     });
 
-    alert('User role updated successfully!');
+    showToast('success', 'Cập nhật quyền người dùng thành công!');
     window.closeEditModal();
     loadUsers();
 
   } catch (error) {
     console.error("Error updating user:", error);
-    alert('Error updating user: ' + error.message);
+    showToast('error', 'Lỗi cập nhật người dùng: ' + error.message);
   } finally {
     btnSaveRole.textContent = 'Save Changes';
     btnSaveRole.disabled = false;
@@ -221,17 +274,19 @@ btnSaveRole?.addEventListener('click', async () => {
 
 // === DELETE USER ===
 window.confirmDeleteUser = async function(userId, userName) {
-  const confirmed = confirm(`Are you sure you want to delete user "${userName}"?\n\nThis action cannot be undone.`);
-  
-  if (!confirmed) return;
+  const ok = await showConfirm(
+    `Bạn có chắc chắn muốn xóa user "${userName}"?\n\n` +
+    `Hành động này không thể hoàn tác.`
+  );
+
+  if (!ok) return;
 
   try {
     await deleteDoc(doc(db, "users", userId));
-    alert('User deleted successfully!');
+    showToast('success', 'Đã xóa người dùng');
     loadUsers();
-
   } catch (error) {
     console.error("Error deleting user:", error);
-    alert('Error deleting user: ' + error.message);
+    showToast('error', 'Lỗi khi xóa người dùng: ' + error.message);
   }
 };

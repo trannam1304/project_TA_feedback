@@ -229,31 +229,6 @@ window.openModal = function (id) {
 
     setText('modalMainContent', item.content || "No content.");
 
-    // Render Strengths
-    const strList = document.getElementById('modalStrengths');
-    if (strList) {
-        strList.innerHTML = '';
-        if (item.strengths && item.strengths.trim()) {
-            item.strengths.split(/[\n,]+/).filter(s => s.trim()).forEach(s => {
-                strList.innerHTML += `<li>${s.trim()}</li>`;
-            });
-        } else {
-            strList.innerHTML = '<li style="color:#999">No strengths recorded.</li>';
-        }
-    }
-
-    // Render Improvements
-    const impList = document.getElementById('modalImprovements');
-    if (impList) {
-        impList.innerHTML = '';
-        if (item.improvements && item.improvements.trim()) {
-            item.improvements.split(/[\n,]+/).filter(s => s.trim()).forEach(s => {
-                impList.innerHTML += `<li>${s.trim()}</li>`;
-            });
-        } else {
-            impList.innerHTML = '<li style="color:#999">No improvements recorded.</li>';
-        }
-    }
 
     // RENDER RATINGS - HIỂN THỊ MỨC ĐỘ CÁC TIÊU CHÍ
     const ratingsContainer = document.getElementById('modalRatings');
