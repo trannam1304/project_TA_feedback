@@ -16,11 +16,11 @@ console.log(
   "create-feedback.js loaded - Rating System with AI + Session Requirements",
 );
 
-const GEMINI_API_KEY = "AIzaSyDTKgDe4Lwrrkd0fuCzyEhCSJnYLrPgqtA";
+const GEMINI_API_KEY = "AIzaSyB8NP3G_udiORlGRsPQHwo7KGEphEPLXuA";
 const GEMINI_API_URL =
   "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent";
 
-// Tiêu chí đánh giá
+
 const CRITERIA = [
   {
     id: "communication",
